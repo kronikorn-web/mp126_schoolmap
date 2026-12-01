@@ -410,6 +410,40 @@ export class SchoolMapEngine {
       pos.setZ(i, wave);
     }
     pos.needsUpdate = true;
+
+    for (let f = 0; f < this.campus.sportsFlags.length; f++) {
+      const sf = this.campus.sportsFlags[f];
+      const sPos = sf.mesh.geometry.attributes.position as THREE.BufferAttribute;
+      const sBase = sf.basePositions;
+      for (let i = 0; i < sPos.count; i++) {
+        const bx = sBase[i * 3];
+        const by = sBase[i * 3 + 1];
+        const pinFactor = bx / sf.width;
+        const wave =
+          Math.sin(bx * 3.4 - elapsed * 4.6 + by * 1.1 + sf.phase) * 0.11 * pinFactor;
+        sPos.setZ(i, wave);
+      }
+      sPos.needsUpdate = true;
+    }
+  }
+
+  private animateTraffic(delta: number) {
+    const halfSpan = 86;
+    const totalSpan = halfSpan * 2;
+    for (let i = 0; i < this.campus.trafficCars.length; i++) {
+      const car = this.campus.trafficCars[i];
+      car.group.position.x += car.direction * car.speed * delta;
+      if (car.direction === 1 && car.group.position.x > halfSpan) {
+        car.group.position.x -= totalSpan;
+      } else if (car.direction === -1 && car.group.position.x < -halfSpan) {
+        car.group.position.x += totalSpan;
+      }
+
+      const wheelSpin = (car.speed * delta) / 0.3;
+      for (let w = 0; w < car.wheels.length; w++) {
+        car.wheels[w].rotation.z -= wheelSpin;
+      }
+    }
   }
 
   private updateLabels() {
@@ -532,8 +566,9 @@ export class SchoolMapEngine {
       }
     }
 
-    // 3. Flag waving animation
+    // 3. Flag waving & two-way front road traffic animation
     this.animateFlag(elapsed);
+    this.animateTraffic(delta);
 
     // 4. Update controls & render
     this.controls.update();

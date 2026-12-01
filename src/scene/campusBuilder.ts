@@ -1,10 +1,26 @@
 import * as THREE from 'three';
 import { CampusMaterials } from './materials';
 
+export interface AnimatedFlagRef {
+  mesh: THREE.Mesh;
+  basePositions: Float32Array;
+  width: number;
+  phase: number;
+}
+
+export interface TrafficCarRef {
+  group: THREE.Group;
+  wheels: THREE.Mesh[];
+  direction: 1 | -1;
+  speed: number;
+}
+
 export interface CampusSceneRefs {
   campusGroup: THREE.Group;
   flagMesh: THREE.Mesh;
   flagBasePositions: Float32Array;
+  sportsFlags: AnimatedFlagRef[];
+  trafficCars: TrafficCarRef[];
   nightPointLights: THREE.PointLight[];
   clickables: THREE.Object3D[];
   starsPoints: THREE.Points;
@@ -214,6 +230,205 @@ export function buildCampusScene(
   mainRoad.receiveShadow = true;
   campusGroup.add(mainRoad);
 
+  // Dashed yellow center divider along the main front road (separating two-way lanes)
+  const centerDashGeo = trackGeo(new THREE.BoxGeometry(2.8, 0.014, 0.18));
+  for (let dx = -87; dx <= 87; dx += 6.0) {
+    const dash = new THREE.Mesh(centerDashGeo, mats.roofGold);
+    dash.position.set(dx, 0.058, 36.5);
+    campusGroup.add(dash);
+  }
+
+  // Two-way moving supercars on the main front road (Thai left-hand traffic: +X on z=34.2, -X on z=38.8)
+  const trafficCars: TrafficCarRef[] = [];
+
+  const bodyShape = new THREE.Shape();
+  bodyShape.moveTo(-1.96, 0.2);
+  bodyShape.lineTo(2.04, 0.2);
+  bodyShape.lineTo(2.08, 0.3);
+  bodyShape.lineTo(1.46, 0.48);
+  bodyShape.lineTo(0.84, 0.56);
+  bodyShape.lineTo(-1.05, 0.68);
+  bodyShape.lineTo(-1.92, 0.64);
+  bodyShape.lineTo(-2.0, 0.36);
+  bodyShape.closePath();
+
+  const superBodyGeo = trackGeo(
+    new THREE.ExtrudeGeometry(bodyShape, {
+      depth: 1.88,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.035,
+      bevelSegments: 1,
+    })
+  );
+  superBodyGeo.translate(0, 0, -0.94);
+  superBodyGeo.computeVertexNormals();
+
+  const canopyShape = new THREE.Shape();
+  canopyShape.moveTo(-1.14, 0.58);
+  canopyShape.lineTo(0.88, 0.52);
+  canopyShape.lineTo(0.16, 0.99);
+  canopyShape.lineTo(-0.46, 0.97);
+  canopyShape.lineTo(-1.14, 0.65);
+  canopyShape.closePath();
+
+  const superCanopyGeo = trackGeo(
+    new THREE.ExtrudeGeometry(canopyShape, {
+      depth: 1.3,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.025,
+      bevelSegments: 1,
+    })
+  );
+  superCanopyGeo.translate(0, 0, -0.65);
+  superCanopyGeo.computeVertexNormals();
+
+  const superRoofGeo = trackGeo(new THREE.BoxGeometry(0.62, 0.04, 1.16));
+  const splitterGeo = trackGeo(new THREE.BoxGeometry(0.32, 0.06, 1.94));
+  const diffuserGeo = trackGeo(new THREE.BoxGeometry(0.24, 0.14, 1.78));
+  const intakeGeo = trackGeo(new THREE.BoxGeometry(0.75, 0.22, 0.08));
+  const wingPylonGeo = trackGeo(new THREE.BoxGeometry(0.18, 0.34, 0.06));
+  const wingBladeGeo = trackGeo(new THREE.BoxGeometry(0.38, 0.05, 1.92));
+  const wingEndplateGeo = trackGeo(new THREE.BoxGeometry(0.4, 0.14, 0.04));
+  const superHeadlightGeo = trackGeo(new THREE.BoxGeometry(0.34, 0.06, 0.3));
+  const superTaillightGeo = trackGeo(new THREE.BoxGeometry(0.06, 0.08, 1.54));
+  const exhaustGeo = trackGeo(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 8));
+  exhaustGeo.rotateZ(Math.PI / 2);
+
+  const trafficWheelGeo = trackGeo(new THREE.CylinderGeometry(0.3, 0.3, 0.28, 12));
+  trafficWheelGeo.rotateX(Math.PI / 2);
+  const trafficRimGeo = trackGeo(new THREE.CylinderGeometry(0.18, 0.18, 0.3, 8));
+  trafficRimGeo.rotateX(Math.PI / 2);
+
+  const headlightMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xfef9c3,
+      emissive: new THREE.Color(0xe0f2fe),
+      emissiveIntensity: 1.0,
+      roughness: 0.2,
+    })
+  );
+  const taillightMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      emissive: new THREE.Color(0xef4444),
+      emissiveIntensity: 0.95,
+      roughness: 0.25,
+    })
+  );
+
+  const trafficSpecs: {
+    x: number;
+    direction: 1 | -1;
+    color: number;
+    speed: number;
+  }[] = [
+    // Inner lane (school side z = 34.2) moving +X
+    { x: -72, direction: 1, color: 0xdc2626, speed: 12.8 }, // Rosso Corsa Red
+    { x: -28, direction: 1, color: 0xf8fafc, speed: 12.8 }, // Pearl White
+    { x: 16, direction: 1, color: 0x2563eb, speed: 12.8 },  // Electric Blue
+    { x: 60, direction: 1, color: 0xfacc15, speed: 12.8 },  // Giallo Yellow
+    // Outer lane (z = 38.8) moving -X
+    { x: 74, direction: -1, color: 0xf97316, speed: 14.2 }, // Lamborghini Orange
+    { x: 30, direction: -1, color: 0x84cc16, speed: 14.2 }, // Mantis Lime Green
+    { x: -14, direction: -1, color: 0x9333ea, speed: 14.2 }, // Metallic Purple
+    { x: -58, direction: -1, color: 0x38bdf8, speed: 14.2 }, // Sky Cyan
+  ];
+
+  trafficSpecs.forEach(({ x, direction, color, speed }) => {
+    const carGroup = new THREE.Group();
+    const laneZ = direction === 1 ? 34.2 : 38.8;
+    carGroup.position.set(x, 0.05, laneZ);
+    carGroup.rotation.y = direction === 1 ? 0 : Math.PI;
+
+    const bodyMat = trackMat(
+      new THREE.MeshStandardMaterial({ color, roughness: 0.22, metalness: 0.35 })
+    );
+
+    const body = new THREE.Mesh(superBodyGeo, bodyMat);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    carGroup.add(body);
+
+    const canopy = new THREE.Mesh(superCanopyGeo, mats.windowGlass);
+    canopy.castShadow = true;
+    carGroup.add(canopy);
+
+    const roofCap = new THREE.Mesh(superRoofGeo, bodyMat);
+    roofCap.position.set(-0.15, 1.0, 0);
+    roofCap.castShadow = true;
+    carGroup.add(roofCap);
+
+    // Carbon front splitter & rear diffuser
+    const splitter = new THREE.Mesh(splitterGeo, mats.darkSteel);
+    splitter.position.set(1.98, 0.19, 0);
+    carGroup.add(splitter);
+
+    const diffuser = new THREE.Mesh(diffuserGeo, mats.darkSteel);
+    diffuser.position.set(-1.94, 0.25, 0);
+    carGroup.add(diffuser);
+
+    // Sculpted side air intakes & rear wing uprights
+    [-0.95, 0.95].forEach((sz) => {
+      const intake = new THREE.Mesh(intakeGeo, mats.darkSteel);
+      intake.position.set(-0.42, 0.42, sz);
+      carGroup.add(intake);
+    });
+
+    [-0.52, 0.52].forEach((pz) => {
+      const pylon = new THREE.Mesh(wingPylonGeo, mats.darkSteel);
+      pylon.position.set(-1.7, 0.79, pz);
+      carGroup.add(pylon);
+    });
+
+    const wingBlade = new THREE.Mesh(wingBladeGeo, mats.darkSteel);
+    wingBlade.position.set(-1.76, 0.96, 0);
+    wingBlade.rotation.z = -0.1;
+    wingBlade.castShadow = true;
+    carGroup.add(wingBlade);
+
+    [-0.96, 0.96].forEach((ez) => {
+      const endplate = new THREE.Mesh(wingEndplateGeo, bodyMat);
+      endplate.position.set(-1.76, 0.96, ez);
+      carGroup.add(endplate);
+    });
+
+    // Sharp LED headlights (+X) & full-width rear LED tailbar + twin exhausts (-X)
+    [-0.64, 0.64].forEach((lz) => {
+      const head = new THREE.Mesh(superHeadlightGeo, headlightMat);
+      head.position.set(1.88, 0.36, lz);
+      head.rotation.z = -0.22;
+      carGroup.add(head);
+
+      const exhaust = new THREE.Mesh(exhaustGeo, mats.poleSilver);
+      exhaust.position.set(-2.02, 0.26, lz * 0.42);
+      carGroup.add(exhaust);
+    });
+
+    const tailBar = new THREE.Mesh(superTaillightGeo, taillightMat);
+    tailBar.position.set(-2.01, 0.52, 0);
+    carGroup.add(tailBar);
+
+    const wheels: THREE.Mesh[] = [];
+    [-1.24, 1.24].forEach((wx) => {
+      [-0.86, 0.86].forEach((wz) => {
+        const wheel = new THREE.Mesh(trafficWheelGeo, mats.darkSteel);
+        wheel.position.set(wx, 0.3, wz);
+        wheel.castShadow = true;
+
+        const rim = new THREE.Mesh(trafficRimGeo, mats.poleSilver);
+        wheel.add(rim);
+
+        carGroup.add(wheel);
+        wheels.push(wheel);
+      });
+    });
+
+    campusGroup.add(carGroup);
+    trafficCars.push({ group: carGroup, wheels, direction, speed });
+  });
+
   // Sidewalk / Grass shoulder between fence and road
   const shoulder = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(114, 0.08, 4.2)),
@@ -223,7 +438,7 @@ export function buildCampusScene(
   shoulder.receiveShadow = true;
   campusGroup.add(shoulder);
 
-  // Concrete side roads on BOTH left (-X) and right (+X) sides of the school
+  // Concrete side roads: right (+X) runs full length, left (-X / South) ends at the 2nd pillar of Gate 2 (z = -22.5)
   const sideRoadRight = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(6, 0.1, 86)),
     mats.concrete
@@ -233,10 +448,10 @@ export function buildCampusScene(
   campusGroup.add(sideRoadRight);
 
   const sideRoadLeft = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(6, 0.1, 86)),
+    trackGeo(new THREE.BoxGeometry(6, 0.1, 55.0)),
     mats.concrete
   );
-  sideRoadLeft.position.set(-53.0, -0.03, -10.5);
+  sideRoadLeft.position.set(-53.0, -0.03, 5.0);
   sideRoadLeft.receiveShadow = true;
   campusGroup.add(sideRoadLeft);
 
@@ -350,12 +565,12 @@ export function buildCampusScene(
   // Main Gate + School Sign + Guard Booth Group (Clickable 'gate')
   const gateGroup = new THREE.Group();
 
-  // Entry & exit driveway apron connecting main road to internal lanes
+  // Entry & exit driveway apron connecting main road cleanly at z = 31.8 to internal lanes
   const gateApron = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(13.8, 0.11, 8.2)),
+    trackGeo(new THREE.BoxGeometry(13.8, 0.11, 5.4)),
     mats.concrete
   );
-  gateApron.position.set(11.6, 0.01, 30.5);
+  gateApron.position.set(11.6, 0.01, 29.1);
   gateApron.receiveShadow = true;
   gateGroup.add(gateApron);
 
@@ -528,8 +743,8 @@ export function buildCampusScene(
   // 3) Branches 90-deg north (+X) beside the 4-story building to the female restrooms, then turns 90-deg west (-Z) to the co-op
   const roadGroup = new THREE.Group();
   const roadSegments: [number, number, number, number][] = [
-    [8.4, 7.45, 3.1, 49.1],       // Left Entry Lane straight from main road (z: -17.1 .. +32.0)
-    [14.8, 26.45, 3.1, 11.1],     // Right Exit Lane from N-branch road out to main road (z: +20.9 .. +32.0)
+    [8.4, 7.35, 3.1, 48.9],       // Left Entry Lane straight from main road edge (z: -17.1 .. +31.8)
+    [14.8, 26.35, 3.1, 10.9],     // Right Exit Lane from N-branch road out to main road edge (z: +20.9 .. +31.8)
     [-21.625, -18.8, 63.15, 3.4], // 90-deg turn south in front of 3F & 2F buildings through Gate 2 to sideRoadLeft
     [24.625, 19.2, 29.35, 3.4],   // 90-deg turn north beside 4-story building to front of female restrooms (x: 9.95 .. 39.3)
     [37.6, 6.35, 3.4, 22.3],      // 90-deg turn west along restrooms & moto parking to front of co-op (z: -4.8 .. +17.5)
@@ -869,6 +1084,62 @@ export function buildCampusScene(
   jatupit.position.set(24, 0, 3);
   campusGroup.add(jatupit);
 
+  // กันสาดด้านหลังอาคาร 4 ชั้น (เริ่มจากห้องที่ 3 z=9.50 ไปจนถึงขอบหลังคาทางเดิน z=-4.10)
+  // ลาดเอียงจากระดับชั้น 1 (x=28.0, y=3.43) ยาวถึงด้านนอกหลังคาทางเดิน (x=31.8, y=2.75) สีเดียวกับหลังคาทางเดิน
+  const backAwningGroup = new THREE.Group();
+  const awningZStart = -4.1;
+  const awningZEnd = 9.5;
+  const awningLenZ = awningZEnd - awningZStart; // 13.6m (Room 3 to walkway roof)
+  const awningCenterZ = (awningZStart + awningZEnd) / 2; // 2.70
+  const awningRunX = 31.8 - 28.0; // 3.8m (reaches outer edge of covered walkway roof)
+  const awningDropY = 3.43 - 2.75; // 0.68m
+  const awningSlopeLen = Math.hypot(awningRunX, awningDropY);
+  const awningAngle = Math.atan2(awningDropY, awningRunX);
+
+  const backAwningRoof = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(awningSlopeLen, 0.14, awningLenZ)),
+    mats.roofOrange
+  );
+  backAwningRoof.position.set(
+    28.0 + awningRunX / 2,
+    3.43 - awningDropY / 2,
+    awningCenterZ
+  );
+  backAwningRoof.rotation.z = -awningAngle;
+  backAwningRoof.castShadow = true;
+  backAwningRoof.receiveShadow = true;
+  backAwningGroup.add(backAwningRoof);
+
+  const backAwningFascia = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.1, 0.16, awningLenZ + 0.04)),
+    mats.wallWhite
+  );
+  backAwningFascia.position.set(31.8, 2.75, awningCenterZ);
+  backAwningGroup.add(backAwningFascia);
+
+  // Outer steel posts aligned with Walkway 2 outer post line (x = 31.56) & wall struts
+  [-0.7, 2.7, 6.1, 9.4].forEach((bz) => {
+    const outerPost = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.06, 0.06, 2.75, 6)),
+      mats.poleSilver
+    );
+    outerPost.position.set(31.56, 1.38, bz);
+    outerPost.castShadow = true;
+    backAwningGroup.add(outerPost);
+
+    const strut = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(1.6, 0.08, 0.08)),
+      mats.poleSilver
+    );
+    strut.position.set(28.8, 2.84, bz);
+    strut.rotation.z = 0.28;
+    strut.castShadow = true;
+    backAwningGroup.add(strut);
+  });
+
+  campusGroup.add(backAwningGroup);
+  tagClickable(backAwningGroup, 'jatupit', clickables);
+
   // =========================================================================
   // 4. LEFT ZONE: FOOTBALL FIELD, CEREMONIAL PAVILION, TRIPITCHAYA (3F), THAWAWIT (2F)
   // =========================================================================
@@ -934,13 +1205,14 @@ export function buildCampusScene(
     footballGroup.add(goalGroup);
   });
 
-  // 6 Blue Bleachers along the East (+Z) edge of the football field
-  [-14.5, -8.7, -2.9, 2.9, 8.7, 14.5].forEach((bx) => {
+  // 6 Blue Bleachers moved further back along the East (+Z) side (3 per side),
+  // aligned on the exact same row as the 7-flagpole sports plaza
+  [-15.8, -11.4, -7.0, 7.0, 11.4, 15.8].forEach((bx) => {
     const bleacher = new THREE.Group();
-    bleacher.position.set(bx, 0.05, 14.2);
+    bleacher.position.set(bx, 0.05, 17.4);
     for (let step = 0; step < 3; step++) {
       const tier = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(4.2, 0.35, 0.65)),
+        trackGeo(new THREE.BoxGeometry(3.8, 0.35, 0.65)),
         mats.bleacherBlue
       );
       tier.position.set(0, 0.18 + step * 0.35, step * 0.55);
@@ -952,6 +1224,125 @@ export function buildCampusScene(
 
   campusGroup.add(footballGroup);
   tagClickable(footballGroup, 'football', clickables);
+
+  // 7-Flagpole Sports Plaza (ลานเสาธงกีฬา 7 ต้น) aligned on the exact same row (world z = 24.95)
+  // Center: Thai National Flag; Left 3: Pink, Red, Green; Right 3: Orange, Sky Blue, Purple
+  const sportsFlagsGroup = new THREE.Group();
+  sportsFlagsGroup.position.set(-19, 0, 24.95);
+
+  const sportsApron = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(9.6, 0.14, 2.4)),
+    mats.concrete
+  );
+  sportsApron.position.y = 0.07;
+  sportsApron.receiveShadow = true;
+  sportsFlagsGroup.add(sportsApron);
+
+  const sportsFrontStep = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(3.8, 0.14, 0.5)),
+    mats.trimBlue
+  );
+  sportsFrontStep.position.set(0, 0.07, -1.45);
+  sportsFrontStep.receiveShadow = true;
+  sportsFlagsGroup.add(sportsFrontStep);
+
+  const sportsDais = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(8.8, 0.32, 1.75)),
+    mats.wallWhite
+  );
+  sportsDais.position.y = 0.28;
+  sportsDais.castShadow = true;
+  sportsDais.receiveShadow = true;
+  sportsFlagsGroup.add(sportsDais);
+
+  const sportsDaisTrim = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(8.92, 0.08, 1.84)),
+    mats.trimBlue
+  );
+  sportsDaisTrim.position.y = 0.42;
+  sportsFlagsGroup.add(sportsDaisTrim);
+
+  const centerPedestal = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(1.15, 0.24, 1.15)),
+    mats.wallWhite
+  );
+  centerPedestal.position.set(0, 0.56, 0);
+  centerPedestal.castShadow = true;
+  centerPedestal.receiveShadow = true;
+  sportsFlagsGroup.add(centerPedestal);
+
+  const sportsFlags: AnimatedFlagRef[] = [];
+  const sportsPoleSpecs: { x: number; isThai: boolean; color?: number }[] = [
+    { x: -3.6, isThai: false, color: 0xec4899 }, // ชมพู (Pink)
+    { x: -2.4, isThai: false, color: 0xef4444 }, // แดง (Red)
+    { x: -1.2, isThai: false, color: 0x22c55e }, // เขียว (Green)
+    { x: 0.0, isThai: true },                    // ธงชาติ (Thai National Flag)
+    { x: 1.2, isThai: false, color: 0xf97316 },  // ส้ม (Orange)
+    { x: 2.4, isThai: false, color: 0x38bdf8 },  // ฟ้า (Sky Blue)
+    { x: 3.6, isThai: false, color: 0xa855f7 },  // ม่วง (Purple)
+  ];
+
+  const poleCollarGeo = trackGeo(new THREE.CylinderGeometry(0.13, 0.16, 0.14, 8));
+  const centerPoleGeo = trackGeo(new THREE.CylinderGeometry(0.06, 0.095, 8.2, 10));
+  const sidePoleGeo = trackGeo(new THREE.CylinderGeometry(0.05, 0.075, 6.4, 10));
+  const centerFinialGeo = trackGeo(new THREE.SphereGeometry(0.16, 10, 10));
+  const sideFinialGeo = trackGeo(new THREE.SphereGeometry(0.12, 10, 10));
+
+  sportsPoleSpecs.forEach((spec, idx) => {
+    const baseH = spec.isThai ? 0.68 : 0.44;
+    const poleH = spec.isThai ? 8.2 : 6.4;
+
+    const collar = new THREE.Mesh(poleCollarGeo, mats.darkSteel);
+    collar.position.set(spec.x, baseH + 0.07, 0);
+    sportsFlagsGroup.add(collar);
+
+    const poleMesh = new THREE.Mesh(
+      spec.isThai ? centerPoleGeo : sidePoleGeo,
+      mats.poleSilver
+    );
+    poleMesh.position.set(spec.x, baseH + poleH / 2, 0);
+    poleMesh.castShadow = true;
+    sportsFlagsGroup.add(poleMesh);
+
+    const finialMesh = new THREE.Mesh(
+      spec.isThai ? centerFinialGeo : sideFinialGeo,
+      mats.roofGold
+    );
+    finialMesh.position.set(spec.x, baseH + poleH + 0.08, 0);
+    sportsFlagsGroup.add(finialMesh);
+
+    const flagW = spec.isThai ? 1.55 : 1.05;
+    const flagH = spec.isThai ? 1.02 : 0.72;
+    const flagGeo = trackGeo(new THREE.PlaneGeometry(flagW, flagH, 10, 4));
+    flagGeo.translate(flagW / 2, 0, 0);
+    const basePositions = new Float32Array(flagGeo.attributes.position.array);
+
+    const flagMat = spec.isThai
+      ? mats.thaiFlagMat
+      : trackMat(
+          new THREE.MeshStandardMaterial({
+            color: spec.color,
+            side: THREE.DoubleSide,
+            roughness: 0.62,
+          })
+        );
+
+    const sFlagMesh = new THREE.Mesh(flagGeo, flagMat);
+    sFlagMesh.position.set(spec.x, baseH + poleH - flagH / 2 - 0.14, 0);
+    sFlagMesh.rotation.y = Math.PI * 0.25;
+    sFlagMesh.castShadow = true;
+    sportsFlagsGroup.add(sFlagMesh);
+
+    sportsFlags.push({
+      mesh: sFlagMesh,
+      basePositions,
+      width: flagW,
+      phase: idx * 0.65,
+    });
+  });
+
+  campusGroup.add(sportsFlagsGroup);
+  tagClickable(sportsFlagsGroup, 'sports_flags', clickables);
 
   // ศาลาพลังสุข (beside football field, in front of buildings)
   const salaGroup = new THREE.Group();
@@ -1315,9 +1706,9 @@ export function buildCampusScene(
   campusGroup.add(vegDomeGroup);
   tagClickable(vegDomeGroup, 'veg_dome', clickables);
 
-  // สนามวอลเลย์บอลทรายหาด (ด้านหลังอาคาร 3 ชั้น อาคารตรีพิชญา)
+  // สนามวอลเลย์บอลทรายหาด (ด้านหลังอาคาร 3 ชั้น — ขยับมาทางทิศเหนือให้ขอบสนาม x=-0.5 พอดีกับขอบอาคาร 3 ชั้น)
   const beachVolleyballGroup = new THREE.Group();
-  beachVolleyballGroup.position.set(-12.5, 0, -39.2);
+  beachVolleyballGroup.position.set(-7.5, 0, -39.2);
 
   // Outer concrete curb border
   const bvCurb = new THREE.Mesh(
@@ -1413,9 +1804,9 @@ export function buildCampusScene(
   campusGroup.add(beachVolleyballGroup);
   tagClickable(beachVolleyballGroup, 'beach_volleyball', clickables);
 
-  // ห้องน้ำชาย-หญิงติดกัน (ด้านหลังสนามวอลเลย์บอลทรายหาด)
+  // ห้องน้ำชาย-หญิงติดกัน (ด้านหลังสนามวอลเลย์บอลทรายหาด — ขยับตามสัดส่วนเดิมที่ x=-7.5)
   const restroomsBvGroup = new THREE.Group();
-  restroomsBvGroup.position.set(-12.5, 0, -47.2);
+  restroomsBvGroup.position.set(-7.5, 0, -47.2);
 
   // Connecting concrete path from beach volleyball court to restrooms
   const bvPath = new THREE.Mesh(
@@ -1535,7 +1926,7 @@ export function buildCampusScene(
 
     const roof = new THREE.Mesh(
       trackGeo(new THREE.BoxGeometry(width, 0.16, len)),
-      mats.trimBlue
+      mats.roofOrange
     );
     roof.position.y = 2.75;
     roof.castShadow = true;
@@ -1548,7 +1939,7 @@ export function buildCampusScene(
     ridge.position.y = 2.86;
     wGroup.add(ridge);
 
-    const posts = Math.max(2, Math.floor(len / 4.2));
+    const posts = Math.max(1, Math.floor(len / 4.2));
     for (let i = 0; i <= posts; i++) {
       const t = -len / 2 + (len * i) / posts;
       [-width * 0.38, width * 0.38].forEach((px) => {
@@ -1566,14 +1957,13 @@ export function buildCampusScene(
   };
 
   // Walkway 1: จากด้านหน้าอาคาร 3 ชั้น (z = -25.0) พาดยาวตามขอบสนามบาสเก็ตบอลด้านหลัง
-  buildWalkwaySpan(-0.5, -25.0, 30.8, -25.0, 2.0);
-  // Walkway 2: เลี้ยวตามแนวขอบสนามบาสเก็ตบอลฝั่งขวา ลงมาถึงอาคาร 4 ชั้น
-  buildWalkwaySpan(30.8, -25.0, 30.8, -10.0, 2.0);
-  // Walkway 3: แยกเข้าตรงกลางโรงอาหาร (z = -17.5)
-  buildWalkwaySpan(30.8, -17.5, 39.6, -17.5, 2.0);
-  // Walkway 4: หักต่อเข้าด้านหลังอาคารเรียน 4 ชั้น คลุมช่วง 2 ห้องเรียนแรก (z = -10.0 ถึง -3.5)
-  buildWalkwaySpan(30.8, -10.0, 28.8, -10.0, 2.0);
-  buildWalkwaySpan(28.8, -10.0, 28.8, -3.5, 2.2);
+  buildWalkwaySpan(-0.5, -25.0, 31.8, -25.0, 2.0);
+  // Walkway 2: หักมุมฉากที่หลังสนามบาสเก็ตบอล ตรงไปด้านหลังอาคาร 4 ชั้น ถึงช่วงห้องเรียนที่ 2 (z = -5.1)
+  buildWalkwaySpan(30.8, -24.0, 30.8, -4.1, 2.0);
+  // Walkway 3: แยกเข้าตรงกลางโรงอาหารแบบโล่ง (z = -17.5)
+  buildWalkwaySpan(31.8, -17.5, 40.0, -17.5, 2.0);
+  // Walkway 4: หักมุมฉากที่ห้องที่ 2 (z = -5.1) ตรงเข้าไปยังด้านหลังอาคารเรียน 4 ชั้น
+  buildWalkwaySpan(29.8, -5.1, 28.0, -5.1, 2.0);
 
   // สนามบาสเก็ตบอล (Basketball Court behind อาคารจตุพิทย์)
   const bballGroup = new THREE.Group();
@@ -1667,7 +2057,7 @@ export function buildCampusScene(
   campusGroup.add(luangPuGroup);
   tagClickable(luangPuGroup, 'luangpu', clickables);
 
-  // โรงอาหาร (Canteen - aligned at x = 43.0, walkway enters directly at its center z = -17.5)
+  // โรงอาหารแบบโล่ง (Open-Air Canteen Pavilion - aligned at x = 43.0, open on all 4 sides)
   const canteenGroup = new THREE.Group();
   canteenGroup.position.set(43.0, 0, -17.5);
 
@@ -1679,48 +2069,81 @@ export function buildCampusScene(
   ctFloor.receiveShadow = true;
   canteenGroup.add(ctFloor);
 
-  // Back kitchen wall (+X side)
-  const ctKitchen = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(1.9, 3.3, 9.0)),
-    mats.wallWhite
-  );
-  ctKitchen.position.set(2.2, 1.95, 0);
-  ctKitchen.castShadow = true;
-  canteenGroup.add(ctKitchen);
-
-  // Glowing kitchen counter window facing -X
-  const ctCounter = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.2, 1.2, 7.2)),
-    mats.windowGlowMat
-  );
-  ctCounter.position.set(1.21, 2.1, 0);
-  canteenGroup.add(ctCounter);
-
-  // Open dining pillars facing walkway (-X)
-  [-4.1, -1.4, 1.4, 4.1].forEach((pz) => {
-    const pillar = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(0.3, 3.4, 0.3)),
-      mats.trimPeach
-    );
-    pillar.position.set(-3.0, 2.0, pz);
-    pillar.castShadow = true;
-    canteenGroup.add(pillar);
+  // Open structural columns around all four corners & sides (no solid walls)
+  [-3.0, 3.0].forEach((px) => {
+    [-4.1, -1.4, 1.4, 4.1].forEach((pz) => {
+      const pillar = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(0.3, 3.35, 0.3)),
+        mats.trimPeach
+      );
+      pillar.position.set(px, 2.0, pz);
+      pillar.castShadow = true;
+      canteenGroup.add(pillar);
+    });
   });
 
-  // Cute Low-Poly Dining Tables inside canteen
-  [-2.8, 0, 2.8].forEach((tz) => {
-    const table = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(1.3, 0.14, 1.9)),
-      mats.woodWarm
+  // Open perimeter eave beams supporting the hipped roof
+  [-3.0, 3.0].forEach((bx) => {
+    const longBeam = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.28, 0.24, 8.6)),
+      mats.wallWhite
     );
-    table.position.set(-1.1, 0.95, tz);
-    canteenGroup.add(table);
-    const leg = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(0.48, 0.6, 1.4)),
-      mats.darkSteel
+    longBeam.position.set(bx, 3.55, 0);
+    canteenGroup.add(longBeam);
+  });
+  [-4.1, 4.1].forEach((bz) => {
+    const endBeam = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(6.3, 0.24, 0.28)),
+      mats.wallWhite
     );
-    leg.position.set(-1.1, 0.6, tz);
-    canteenGroup.add(leg);
+    endBeam.position.set(0, 3.55, bz);
+    canteenGroup.add(endBeam);
+  });
+
+  // Low waist-high open serving counter along +X side (keeps sightlines open above)
+  const ctServingCounter = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.85, 0.85, 7.2)),
+    mats.wallWhite
+  );
+  ctServingCounter.position.set(2.15, 0.78, 0);
+  ctServingCounter.castShadow = true;
+  ctServingCounter.receiveShadow = true;
+  canteenGroup.add(ctServingCounter);
+
+  const ctCounterTop = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(1.0, 0.1, 7.35)),
+    mats.trimPeach
+  );
+  ctCounterTop.position.set(2.15, 1.24, 0);
+  canteenGroup.add(ctCounterTop);
+
+  // Warm interior hanging lamps for night dining illumination
+  [-2.2, 2.2].forEach((lz) => {
+    const bulb = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.22, 8, 8)),
+      mats.lampBulbMat
+    );
+    bulb.position.set(0, 3.25, lz);
+    canteenGroup.add(bulb);
+  });
+
+  // Two rows of Cute Low-Poly Dining Tables clearly visible inside the open hall
+  [-1.55, 0.35].forEach((tx) => {
+    [-2.8, 0, 2.8].forEach((tz) => {
+      const table = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(1.25, 0.14, 1.9)),
+        mats.woodWarm
+      );
+      table.position.set(tx, 0.95, tz);
+      table.castShadow = true;
+      canteenGroup.add(table);
+      const leg = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(0.45, 0.6, 1.35)),
+        mats.darkSteel
+      );
+      leg.position.set(tx, 0.6, tz);
+      canteenGroup.add(leg);
+    });
   });
 
   const ctRoof = createHipRoof(7.0, 9.8, 2.1, 0.65, mats.roofRedOrange);
@@ -1944,9 +2367,9 @@ export function buildCampusScene(
   campusGroup.add(restroomRowGroup);
   tagClickable(restroomRowGroup, 'restrooms_f', clickables);
 
-  // หอพระ (School Shrine near front right, clear of the new branch road)
+  // หอพระ (ขยับมาแทนที่ต้นไม้ข้างอาคาร 4 ชั้น ใกล้ประตูทางเข้า x = 22.5, z = 23.8)
   const shrineGroup = new THREE.Group();
-  shrineGroup.position.set(31.5, 0, 23.8);
+  shrineGroup.position.set(22.5, 0, 23.8);
 
   const shPad = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(4.4, 0.35, 4.4)),
@@ -2324,8 +2747,6 @@ export function buildCampusScene(
   const treeCoords: [number, number, number, boolean][] = [
     // Front fence trees along main road (widely spaced for an open view)
     [-40, 25.5, 1.25, false],
-    [-22, 25.5, 1.3, false],
-    [22.5, 23.8, 1.05, false],
     [44, 25.2, 1.25, false],
     // Outside road trees
     [-36, 43.5, 1.35, false],
@@ -2343,9 +2764,9 @@ export function buildCampusScene(
     // Right perimeter trees (cleanly along x = 50.2 outside buildings)
     [50.2, -26, 1.25, false],
     [50.2, 8, 1.25, false],
-    // Plaza & courtyard accent trees (including orange-red Flame Tree accents)
-    [4.8, 13, 1.1, true],
-    [4.8, -5, 1.2, false],
+    // Plaza & football-field-edge accent trees (moved flush along the grass strip beside the football field)
+    [1.1, 13, 1.1, true],
+    [1.1, -5, 1.2, false],
     [17.5, -10.5, 1.0, true],
     [-36, -15, 1.05, false],
   ];
@@ -2438,10 +2859,10 @@ export function buildCampusScene(
     [-4, 31.2, true],
     [19.4, 31.2, false],
     [35, 31.2, false],
-    // Concrete plaza lamps
-    [4.5, 16, false],
-    [4.5, 2, true],
-    [4.5, -11, false],
+    // Football-field edge lamps in front of flagpole (moved flush along the grass border at x = 1.4)
+    [1.4, 16, false],
+    [1.4, 2, true],
+    [1.4, -11, false],
     [17.5, 12, false],
     [17.5, -4, false],
     // Football field & Pavilion edge
@@ -2453,12 +2874,12 @@ export function buildCampusScene(
     // Car parking, Workshop & Beach Volleyball night lamps
     [24.5, -35.6, true],
     [6.2, -35.6, false],
-    [-12.5, -34.2, true],
+    [-7.5, -34.2, true],
     // Back of 4-story building service lane
     [34.5, 4.5, true],
     [34.5, 16.0, false],
     // Shrine
-    [27.5, 23.8, false],
+    [26.0, 23.8, false],
   ];
 
   const lampPostGeo = trackGeo(new THREE.CylinderGeometry(0.07, 0.1, 4.4, 6));
@@ -2523,6 +2944,8 @@ export function buildCampusScene(
     campusGroup,
     flagMesh,
     flagBasePositions,
+    sportsFlags,
+    trafficCars,
     nightPointLights,
     clickables,
     starsPoints,
