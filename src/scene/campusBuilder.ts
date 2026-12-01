@@ -1173,7 +1173,7 @@ export function buildCampusScene(
   campusGroup.add(jatupit);
 
   // กันสาดด้านหลังอาคาร 4 ชั้น (เริ่มจากห้องที่ 3 z=9.50 ไปจนถึงขอบหลังคาทางเดิน z=-4.10)
-  // ลาดเอียงจากระดับชั้น 1 (x=28.0, y=3.43) ยาวถึงด้านนอกหลังคาทางเดิน (x=31.8, y=2.75) หลังคาสีเทา
+  // ลาดเอียงจากระดับชั้น 1 (x=28.0, y=3.43) ยาวถึงด้านนอกหลังคาทางเดิน (x=31.8, y=2.75) หลังคาสีขาว
   // ด้านล่างมีชุดม้าหินอ่อนวางตามขวางเรียงยาวตลอดแนวกันสาด
   const backAwningGroup = new THREE.Group();
   const awningZStart = -4.1;
@@ -1185,17 +1185,17 @@ export function buildCampusScene(
   const awningSlopeLen = Math.hypot(awningRunX, awningDropY);
   const awningAngle = Math.atan2(awningDropY, awningRunX);
 
-  const awningGrayMat = trackMat(
+  const awningWhiteMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x6b7280,
-      roughness: 0.58,
-      metalness: 0.14,
+      color: 0xf8fafc,
+      roughness: 0.46,
+      metalness: 0.08,
     })
   );
 
   const backAwningRoof = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(awningSlopeLen, 0.14, awningLenZ)),
-    awningGrayMat
+    awningWhiteMat
   );
   backAwningRoof.position.set(
     28.0 + awningRunX / 2,
@@ -1760,6 +1760,61 @@ export function buildCampusScene(
     hasDoublePortico: false,
   });
   thawawit.position.set(-38.5, 0, -28.9);
+
+  // Engraved white roof tile lettering "MP126" on the front (+Z) hip roof slope
+  const roofSignCanvas = document.createElement('canvas');
+  roofSignCanvas.width = 1024;
+  roofSignCanvas.height = 320;
+  const rsCtx = roofSignCanvas.getContext('2d')!;
+  rsCtx.clearRect(0, 0, 1024, 320);
+  rsCtx.textAlign = 'center';
+  rsCtx.textBaseline = 'middle';
+  rsCtx.font = '900 195px "Prompt", "Kanit", "Inter", "Arial Black", sans-serif';
+  // Subtle carved recessed edge shadow behind white tiles
+  rsCtx.fillStyle = 'rgba(68, 18, 6, 0.92)';
+  rsCtx.fillText('MP126', 518, 170);
+  // Crisp white engraved lettering
+  rsCtx.lineJoin = 'round';
+  rsCtx.lineWidth = 6;
+  rsCtx.strokeStyle = '#ffffff';
+  rsCtx.strokeText('MP126', 512, 162);
+  rsCtx.fillStyle = '#ffffff';
+  rsCtx.fillText('MP126', 512, 162);
+
+  const roofSignTex = trackTex(new THREE.CanvasTexture(roofSignCanvas));
+  roofSignTex.colorSpace = THREE.SRGBColorSpace;
+  roofSignTex.anisotropy = 4;
+
+  const roofSignGeo = trackGeo(new THREE.PlaneGeometry(9.4, 2.2));
+  roofSignGeo.rotateX(-Math.PI / 2);
+
+  const roofSignMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: roofSignTex,
+      alphaTest: 0.35,
+      roughness: 0.42,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
+  );
+
+  const tRoofHd = 7.0 / 2 + 0.85; // 4.35
+  const tRoofH = 2.6;
+  const tSlopeAngle = Math.atan2(tRoofH, tRoofHd);
+  const tSlopeRatio = 0.42;
+  const tNormalOffset = 0.035;
+
+  const thawawitRoofSign = new THREE.Mesh(roofSignGeo, roofSignMat);
+  thawawitRoofSign.position.set(
+    0,
+    6.89 + tSlopeRatio * tRoofH + Math.cos(tSlopeAngle) * tNormalOffset,
+    (1 - tSlopeRatio) * tRoofHd + Math.sin(tSlopeAngle) * tNormalOffset
+  );
+  thawawitRoofSign.rotation.x = tSlopeAngle;
+  thawawit.add(thawawitRoofSign);
+  tagClickable(thawawitRoofSign, 'thawawit', clickables);
+
   campusGroup.add(thawawit);
 
   // พื้นที่ป่าและสวนป่าร่มรื่น (ด้านหลังอาคาร 2 ชั้น และฝั่งซ้ายของอาคาร 3 ชั้น)
