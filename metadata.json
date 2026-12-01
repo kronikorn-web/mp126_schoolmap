@@ -1,0 +1,6 @@
+{
+  "name": "แผนที่ 3 มิติ โรงเรียนบ้านง่อนหนองพะเนาว์มิตรภาพที่ 126",
+  "description": "Interactive 3D Low-Poly School Map for Ban Ngon Nong Phanao Mittraphap 126 School with 360-degree orbit exploration, clickable Thai building labels, and dynamic day/night lighting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
