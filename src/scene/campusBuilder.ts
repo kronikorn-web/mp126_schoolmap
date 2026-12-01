@@ -2158,6 +2158,129 @@ export function buildCampusScene(
   campusGroup.add(beachVolleyballGroup);
   tagClickable(beachVolleyballGroup, 'beach_volleyball', clickables);
 
+  // White translucent architectural glass-block material & helper (บล็อคแก้วโปร่งใสสีขาว)
+  const gbCanvas = document.createElement('canvas');
+  gbCanvas.width = 128;
+  gbCanvas.height = 128;
+  const gbCtx = gbCanvas.getContext('2d');
+  if (gbCtx) {
+    // White grout frame
+    gbCtx.fillStyle = '#e2e8f0';
+    gbCtx.fillRect(0, 0, 128, 128);
+
+    // Translucent frosted white glass block interior
+    const gbGrad = gbCtx.createLinearGradient(8, 8, 120, 120);
+    gbGrad.addColorStop(0, '#ffffff');
+    gbGrad.addColorStop(0.5, '#f0f9ff');
+    gbGrad.addColorStop(1, '#e0f2fe');
+    gbCtx.fillStyle = gbGrad;
+    gbCtx.fillRect(7, 7, 114, 114);
+
+    // Inner recessed bevel ring characteristic of glass blocks
+    gbCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    gbCtx.lineWidth = 4;
+    gbCtx.strokeRect(16, 16, 96, 96);
+
+    gbCtx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+    gbCtx.lineWidth = 2;
+    gbCtx.strokeRect(10, 10, 108, 108);
+
+    // Subtle wavy glass refraction highlights
+    gbCtx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    gbCtx.lineWidth = 5;
+    gbCtx.beginPath();
+    gbCtx.moveTo(22, 42);
+    gbCtx.quadraticCurveTo(64, 28, 106, 42);
+    gbCtx.moveTo(22, 86);
+    gbCtx.quadraticCurveTo(64, 100, 106, 86);
+    gbCtx.stroke();
+  }
+  const glassBlockTex = trackTex(new THREE.CanvasTexture(gbCanvas));
+  glassBlockTex.wrapS = THREE.RepeatWrapping;
+  glassBlockTex.wrapT = THREE.RepeatWrapping;
+  glassBlockTex.colorSpace = THREE.SRGBColorSpace;
+  glassBlockTex.anisotropy = 4;
+
+  const glassBlockMat = trackMat(
+    new THREE.MeshPhysicalMaterial({
+      map: glassBlockTex,
+      color: 0xffffff,
+      roughness: 0.14,
+      metalness: 0.04,
+      transparent: true,
+      opacity: 0.74,
+      emissive: 0xeef6ff,
+      emissiveIntensity: 0.3,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.12,
+    })
+  );
+
+  const glassBlockBackingMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xdbeafe,
+      roughness: 0.4,
+      emissive: 0xe0f2fe,
+      emissiveIntensity: 0.18,
+    })
+  );
+
+  const glassBlockFrameMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.55,
+    })
+  );
+
+  const createGlassBlockPanel = (
+    panelWidth: number,
+    panelHeight: number,
+    cols: number,
+    rows: number
+  ) => {
+    const panel = new THREE.Group();
+
+    const backing = new THREE.Mesh(
+      trackGeo(new THREE.PlaneGeometry(panelWidth, panelHeight)),
+      glassBlockBackingMat
+    );
+    backing.position.z = 0.008;
+    panel.add(backing);
+
+    const slabGeo = trackGeo(new THREE.BoxGeometry(panelWidth, panelHeight, 0.08));
+    const uvAttr = slabGeo.attributes.uv;
+    for (let i = 0; i < uvAttr.count; i++) {
+      uvAttr.setXY(i, uvAttr.getX(i) * cols, uvAttr.getY(i) * rows);
+    }
+    uvAttr.needsUpdate = true;
+
+    const slab = new THREE.Mesh(slabGeo, glassBlockMat);
+    slab.position.z = 0.05;
+    panel.add(slab);
+
+    // Slim white perimeter frame around the glass-block window
+    const frameThick = 0.06;
+    const frameDepth = 0.1;
+    [-panelHeight / 2 - frameThick / 2, panelHeight / 2 + frameThick / 2].forEach((fy) => {
+      const hTrim = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(panelWidth + frameThick * 2, frameThick, frameDepth)),
+        glassBlockFrameMat
+      );
+      hTrim.position.set(0, fy, 0.05);
+      panel.add(hTrim);
+    });
+    [-panelWidth / 2 - frameThick / 2, panelWidth / 2 + frameThick / 2].forEach((fx) => {
+      const vTrim = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(frameThick, panelHeight, frameDepth)),
+        glassBlockFrameMat
+      );
+      vTrim.position.set(fx, 0, 0.05);
+      panel.add(vTrim);
+    });
+
+    return panel;
+  };
+
   // ห้องน้ำชาย-หญิงติดกัน (ด้านหลังสนามวอลเลย์บอลทรายหาด — ขยับตามสัดส่วนเดิมที่ x=-7.5)
   const restroomsBvGroup = new THREE.Group();
   restroomsBvGroup.position.set(-7.5, 0, -47.2);
@@ -2219,6 +2342,12 @@ export function buildCampusScene(
     );
     transom.position.set(0, 2.58, 2.06);
     unit.add(transom);
+
+    // White translucent glass blocks on back wall (-Z)
+    const bvGlassWall = createGlassBlockPanel(2.52, 1.12, 9, 4);
+    bvGlassWall.rotation.y = Math.PI;
+    bvGlassWall.position.set(0, 1.55, -2.1);
+    unit.add(bvGlassWall);
 
     const roof = createHipRoof(4.8, 4.3, 1.3, 0.32, wing.roof);
     roof.position.y = 2.75;
@@ -2374,12 +2503,12 @@ export function buildCampusScene(
   campusGroup.add(bballGroup);
   tagClickable(bballGroup, 'basketball', clickables);
 
-  // อาคารหลวงปู่ (Luang Pu Hall - aligned directly after Canteen in the same column x = 43.0)
+  // อาคารหลวงปู่ (Luang Pu Hall - aligned directly after Canteen at x = 43.0, extended west to first car-parking post z = -38.2)
   const luangPuGroup = new THREE.Group();
-  luangPuGroup.position.set(43.0, 0, -27.8);
+  luangPuGroup.position.set(43.0, 0, -31.05);
 
   const lpBase = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(6.4, 0.45, 8.6)),
+    trackGeo(new THREE.BoxGeometry(6.4, 0.45, 15.1)),
     mats.concrete
   );
   lpBase.position.y = 0.22;
@@ -2387,7 +2516,7 @@ export function buildCampusScene(
   luangPuGroup.add(lpBase);
 
   const lpBody = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(5.6, 3.8, 7.8)),
+    trackGeo(new THREE.BoxGeometry(5.6, 3.8, 14.3)),
     mats.wallCream
   );
   lpBody.position.y = 0.45 + 1.9;
@@ -2395,7 +2524,7 @@ export function buildCampusScene(
   lpBody.receiveShadow = true;
   luangPuGroup.add(lpBody);
 
-  [-2.1, 0, 2.1].forEach((wz) => {
+  [-5.0, -2.5, 0, 2.5, 5.0].forEach((wz) => {
     const win = new THREE.Mesh(
       trackGeo(new THREE.BoxGeometry(5.75, 1.35, 1.5)),
       mats.windowGlowMat
@@ -2404,7 +2533,7 @@ export function buildCampusScene(
     luangPuGroup.add(win);
   });
 
-  const lpRoof = createHipRoof(5.8, 8.0, 2.1, 0.65, mats.roofOrange);
+  const lpRoof = createHipRoof(5.8, 14.5, 2.1, 0.65, mats.roofOrange);
   lpRoof.position.y = 4.25;
   luangPuGroup.add(lpRoof);
 
@@ -2542,6 +2671,12 @@ export function buildCampusScene(
   );
   rmTransom.position.set(-1.98, 2.6, 0);
   restroomMaleGroup.add(rmTransom);
+
+  // White translucent glass blocks on back wall (+X)
+  const rmGlassWall = createGlassBlockPanel(2.8, 1.12, 10, 4);
+  rmGlassWall.rotation.y = Math.PI / 2;
+  rmGlassWall.position.set(2.0, 1.9, 0);
+  restroomMaleGroup.add(rmGlassWall);
 
   const rmRoof = createHipRoof(4.1, 4.7, 1.35, 0.4, mats.trimBlue);
   rmRoof.position.y = 3.1;
@@ -2705,6 +2840,12 @@ export function buildCampusScene(
     transom.position.set(-1.98, 2.25, 0);
     unit.add(transom);
 
+    // White translucent glass blocks on back wall (+X)
+    const rfGlassWall = createGlassBlockPanel(2.24, 1.12, 8, 4);
+    rfGlassWall.rotation.y = Math.PI / 2;
+    rfGlassWall.position.set(2.0, 1.55, 0);
+    unit.add(rfGlassWall);
+
     const roof = createHipRoof(
       4.1,
       3.8,
@@ -2847,6 +2988,133 @@ export function buildCampusScene(
   campusGroup.add(pondGroup);
   tagClickable(pondGroup, 'pond', clickables);
 
+  // ถังเก็บน้ำขนาดใหญ่ (แทนตำแหน่งต้นไม้ข้างสระ ความสูงระดับขอบหลังอาคารหลวงปู่ y = 4.25)
+  const waterTankGroup = new THREE.Group();
+  waterTankGroup.position.set(45.0, 0, -41.7);
+
+  // Concrete foundation pad & circular pedestal
+  const wtFoundation = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(3.8, 0.28, 3.8)),
+    mats.concrete
+  );
+  wtFoundation.position.y = 0.14;
+  wtFoundation.receiveShadow = true;
+  wtFoundation.castShadow = true;
+  waterTankGroup.add(wtFoundation);
+
+  const wtPedestal = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(1.52, 1.62, 0.48, 20)),
+    mats.concrete
+  );
+  wtPedestal.position.y = 0.52;
+  wtPedestal.castShadow = true;
+  wtPedestal.receiveShadow = true;
+  waterTankGroup.add(wtPedestal);
+
+  // Main large cylindrical water tank body reaching Luang Pu Hall eaves height (y = 4.25)
+  const wtTankMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      roughness: 0.34,
+      metalness: 0.16,
+    })
+  );
+  const wtCylinder = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(1.44, 1.44, 3.49, 24)),
+    wtTankMat
+  );
+  wtCylinder.position.y = 0.76 + 1.745; // top rim = 4.25m matching Luang Pu Hall eaves
+  wtCylinder.castShadow = true;
+  wtCylinder.receiveShadow = true;
+  waterTankGroup.add(wtCylinder);
+
+  // Structural horizontal white/silver reinforcement ribs
+  const wtBandMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      roughness: 0.35,
+      metalness: 0.35,
+    })
+  );
+  [1.42, 2.52, 3.62, 4.21].forEach((by) => {
+    const band = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(1.48, 1.48, 0.08, 24)),
+      wtBandMat
+    );
+    band.position.y = by;
+    band.castShadow = true;
+    waterTankGroup.add(band);
+  });
+
+  // Shallow dome cap & top inspection hatch
+  const wtCap = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.45, 1.48, 0.22, 24)),
+    wtBandMat
+  );
+  wtCap.position.y = 4.36;
+  wtCap.castShadow = true;
+  waterTankGroup.add(wtCap);
+
+  const wtHatch = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 12)),
+    mats.darkSteel
+  );
+  wtHatch.position.y = 4.5;
+  waterTankGroup.add(wtHatch);
+
+  // Vertical galvanized access ladder on -X side (facing parking/walkway)
+  [-0.22, 0.22].forEach((lz) => {
+    const rail = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.05, 4.05, 0.05)),
+      wtBandMat
+    );
+    rail.position.set(-1.54, 2.3, lz);
+    rail.castShadow = true;
+    waterTankGroup.add(rail);
+  });
+  for (let ry = 0.65; ry <= 4.15; ry += 0.38) {
+    const rung = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.04, 0.04, 0.44)),
+      wtBandMat
+    );
+    rung.position.set(-1.54, ry, 0);
+    waterTankGroup.add(rung);
+  }
+
+  // Supply & overflow pipes on -Z side (toward pond) + valve box
+  const wtPipeMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x0369a1,
+      roughness: 0.4,
+      metalness: 0.25,
+    })
+  );
+  const wtMainPipe = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 8)),
+    wtPipeMat
+  );
+  wtMainPipe.position.set(0.35, 2.1, -1.56);
+  wtMainPipe.castShadow = true;
+  waterTankGroup.add(wtMainPipe);
+
+  const wtTopElbow = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.16, 0.16, 0.35)),
+    wtPipeMat
+  );
+  wtTopElbow.position.set(0.35, 3.85, -1.42);
+  waterTankGroup.add(wtTopElbow);
+
+  const wtValveBox = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.55, 0.45, 0.45)),
+    mats.trimBlue
+  );
+  wtValveBox.position.set(0.35, 0.5, -1.62);
+  wtValveBox.castShadow = true;
+  waterTankGroup.add(wtValveBox);
+
+  campusGroup.add(waterTankGroup);
+  tagClickable(waterTankGroup, 'water_tank', clickables);
+
   // Paved driveway apron in front of relocated Car Parking & Workshop + connector lane
   const parkingDriveApron = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(36.0, 0.1, 2.8)),
@@ -2960,7 +3228,7 @@ export function buildCampusScene(
   campusGroup.add(carParkingGroup);
   tagClickable(carParkingGroup, 'car_parking', clickables);
 
-  // โรงซ่อม (ต่อจากที่จอดรถยนต์ไปทางทิศใต้ z = -40.0 และเปิดโล่งโปร่งรอบด้านไม่ทึบ)
+  // โรงเชื่อม (ต่อจากที่จอดรถยนต์ไปทางทิศใต้ z = -40.0 กั้นรอบอาคารด้วยลูกกรงตาข่ายเหล็ก)
   const workshopGroup = new THREE.Group();
   workshopGroup.position.set(6.2, 0, -40.0);
 
@@ -2973,7 +3241,7 @@ export function buildCampusScene(
   wsPlinth.receiveShadow = true;
   workshopGroup.add(wsPlinth);
 
-  // Open-air structural steel/concrete pillars on all sides (no enclosed walls!)
+  // Structural steel/concrete pillars on all sides
   [-4.45, 0, 4.45].forEach((wx) => {
     [-2.9, 2.9].forEach((wz) => {
       // Concrete footing pedestal
@@ -2996,7 +3264,7 @@ export function buildCampusScene(
     });
   });
 
-  // Low knee-wall / safety curb only along back edge (-Z) so the hall stays completely open & airy
+  // Low knee-wall / safety curb along back edge (-Z)
   const wsKneeWall = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(9.0, 0.72, 0.28)),
     mats.wallCream
@@ -3006,7 +3274,7 @@ export function buildCampusScene(
   wsKneeWall.receiveShadow = true;
   workshopGroup.add(wsKneeWall);
 
-  // Open steel roof perimeter beams & cross trusses
+  // Steel roof perimeter beams & cross trusses
   [-2.9, 2.9].forEach((wz) => {
     const longBeam = new THREE.Mesh(
       trackGeo(new THREE.BoxGeometry(9.2, 0.2, 0.22)),
@@ -3026,7 +3294,137 @@ export function buildCampusScene(
     workshopGroup.add(crossBeam);
   });
 
-  // Warm interior hanging workshop lamps clearly visible through open sides
+  // Procedural bright galvanized wire-mesh grating (ลูกกรงตาข่ายโปร่งใส) enclosing all 4 perimeter sides
+  const wsMeshCanvas = document.createElement('canvas');
+  wsMeshCanvas.width = 256;
+  wsMeshCanvas.height = 256;
+  const wsCtx = wsMeshCanvas.getContext('2d');
+  if (wsCtx) {
+    // Black background in alphaMap = 100% transparent openings
+    wsCtx.fillStyle = '#000000';
+    wsCtx.fillRect(0, 0, 256, 256);
+
+    // Crisp white criss-cross diamond wire strands = visible mesh lines (~20% coverage, 80% open)
+    wsCtx.strokeStyle = '#ffffff';
+    wsCtx.lineWidth = 6;
+    wsCtx.lineCap = 'square';
+    for (let offset = -256; offset <= 512; offset += 64) {
+      wsCtx.beginPath();
+      wsCtx.moveTo(offset, 0);
+      wsCtx.lineTo(offset + 256, 256);
+      wsCtx.stroke();
+
+      wsCtx.beginPath();
+      wsCtx.moveTo(offset, 256);
+      wsCtx.lineTo(offset + 256, 0);
+      wsCtx.stroke();
+    }
+  }
+  const wsWireAlphaTex = trackTex(new THREE.CanvasTexture(wsMeshCanvas));
+  wsWireAlphaTex.wrapS = THREE.RepeatWrapping;
+  wsWireAlphaTex.wrapT = THREE.RepeatWrapping;
+  wsWireAlphaTex.anisotropy = 4;
+
+  const wsWireMeshMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      alphaMap: wsWireAlphaTex,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      roughness: 0.42,
+      metalness: 0.15,
+    })
+  );
+
+  const wsMeshFrameMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      roughness: 0.5,
+      metalness: 0.25,
+    })
+  );
+
+  const createFramedWirePanel = (panelWidth: number, panelHeight: number, centerMullions = 1) => {
+    const panelGroup = new THREE.Group();
+
+    const meshGeo = trackGeo(new THREE.PlaneGeometry(panelWidth, panelHeight));
+    const uvAttr = meshGeo.attributes.uv;
+    const repeatU = panelWidth * 0.95;
+    const repeatV = panelHeight * 0.95;
+    for (let i = 0; i < uvAttr.count; i++) {
+      uvAttr.setXY(i, uvAttr.getX(i) * repeatU, uvAttr.getY(i) * repeatV);
+    }
+    uvAttr.needsUpdate = true;
+
+    const meshScreen = new THREE.Mesh(meshGeo, wsWireMeshMat);
+    meshScreen.renderOrder = 2;
+    panelGroup.add(meshScreen);
+
+    // Top, bottom, and mid horizontal galvanized steel framing rails
+    [-panelHeight / 2 + 0.03, 0, panelHeight / 2 - 0.03].forEach((ry) => {
+      const hBar = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(panelWidth, 0.055, 0.055)),
+        wsMeshFrameMat
+      );
+      hBar.position.y = ry;
+      hBar.castShadow = true;
+      panelGroup.add(hBar);
+    });
+
+    // Left, right, and intermediate vertical steel mullions
+    const postPositions: number[] = [-panelWidth / 2 + 0.03, panelWidth / 2 - 0.03];
+    for (let m = 1; m <= centerMullions; m++) {
+      postPositions.push(-panelWidth / 2 + (panelWidth * m) / (centerMullions + 1));
+    }
+    postPositions.forEach((rx) => {
+      const vBar = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(0.055, panelHeight, 0.055)),
+        wsMeshFrameMat
+      );
+      vBar.position.x = rx;
+      vBar.castShadow = true;
+      panelGroup.add(vBar);
+    });
+
+    return panelGroup;
+  };
+
+  // Left (-X) & Right (+X) full-height perimeter wire-mesh enclosure panels
+  [-4.45, 4.45].forEach((sx) => {
+    const sidePanel = createFramedWirePanel(5.52, 3.15, 2);
+    sidePanel.rotation.y = Math.PI / 2;
+    sidePanel.position.set(sx, 1.875, 0);
+    workshopGroup.add(sidePanel);
+  });
+
+  // Back (-Z) wire-mesh enclosure panels above knee-wall (y = 1.02 .. 3.45)
+  [-2.225, 2.225].forEach((bx) => {
+    const backPanel = createFramedWirePanel(4.2, 2.43, 1);
+    backPanel.position.set(bx, 2.235, -2.9);
+    workshopGroup.add(backPanel);
+  });
+
+  // Front (+Z) wire-mesh enclosure: left fixed panel + right double-leaf wire-mesh gate
+  const frontLeftPanel = createFramedWirePanel(4.2, 3.15, 1);
+  frontLeftPanel.position.set(-2.225, 1.875, 2.9);
+  workshopGroup.add(frontLeftPanel);
+
+  // Double-leaf security wire-mesh gate enclosing the right front bay
+  [1.175, 3.275].forEach((gx) => {
+    const gateLeaf = createFramedWirePanel(2.06, 3.15, 0);
+    gateLeaf.position.set(gx, 1.875, 2.9);
+    workshopGroup.add(gateLeaf);
+  });
+  const gateLatch = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.18, 0.14, 0.1)),
+    mats.trimBlue
+  );
+  gateLatch.position.set(2.225, 1.25, 2.94);
+  workshopGroup.add(gateLatch);
+
+  // Warm interior hanging workshop lamps clearly visible through the wire-mesh enclosure
   [-2.22, 2.22].forEach((bx) => {
     const cord = new THREE.Mesh(
       trackGeo(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 6)),
@@ -3043,7 +3441,7 @@ export function buildCampusScene(
     workshopGroup.add(wsBulb);
   });
 
-  // Open-bay workshop equipment clearly visible inside: workbenches, red tool cabinet, crates & spare tire
+  // Interior welding workshop equipment clearly visible inside through the lattice
   const wsBench = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(3.4, 0.85, 1.05)),
     mats.woodWarm
@@ -3068,6 +3466,24 @@ export function buildCampusScene(
   workTable2.castShadow = true;
   workshopGroup.add(workTable2);
 
+  // Compact welding machine + gas cylinder
+  const welderUnit = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.65, 0.72, 0.55)),
+    mats.trimBlue
+  );
+  welderUnit.position.set(-1.3, 0.66, 0.8);
+  welderUnit.castShadow = true;
+  workshopGroup.add(welderUnit);
+
+  const gasTankMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.45 }));
+  const gasTank = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.18, 0.18, 1.35, 8)),
+    gasTankMat
+  );
+  gasTank.position.set(-2.0, 0.98, 0.85);
+  gasTank.castShadow = true;
+  workshopGroup.add(gasTank);
+
   const spareTire = new THREE.Mesh(
     trackGeo(new THREE.TorusGeometry(0.35, 0.14, 6, 12)),
     mats.darkSteel
@@ -3087,7 +3503,7 @@ export function buildCampusScene(
   wsAwning.castShadow = true;
   workshopGroup.add(wsAwning);
 
-  // Pitched red-orange gable roof supported by the open steel frame
+  // Pitched red-orange gable roof supported by the enclosed steel-mesh frame
   const wsRoof = createGableRoof(9.3, 6.1, 1.65, 0.55, mats.roofRedOrange);
   wsRoof.position.set(0, 3.62, 0);
   workshopGroup.add(wsRoof);
@@ -3114,7 +3530,6 @@ export function buildCampusScene(
     [-40, -50.6, 1.3, false],
     [-24, -50.6, 1.3, false],
     [8, -50.2, 1.25, false],
-    [45, -41.5, 1.25, false],
     // Right perimeter trees (cleanly along x = 50.2 outside buildings)
     [50.2, -26, 1.25, false],
     [50.2, 8, 1.25, false],
