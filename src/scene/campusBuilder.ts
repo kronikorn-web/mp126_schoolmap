@@ -176,7 +176,7 @@ export function buildCampusScene(
     { x: -75, z: -74, w: 50, d: 34 },
     { x: -20, z: -77, w: 54, d: 36 },
     { x: 40, z: -75, w: 56, d: 34 },
-    { x: -82, z: 5, w: 46, d: 64 },
+    { x: -116, z: 5, w: 44, d: 64 },
     { x: 78, z: -10, w: 48, d: 68 },
     { x: -65, z: 68, w: 58, d: 36 },
     { x: 55, z: 66, w: 60, d: 36 },
@@ -459,6 +459,89 @@ export function buildCampusScene(
   sideRoadLeft.position.set(-53.0, -0.03, 5.0);
   sideRoadLeft.receiveShadow = true;
   campusGroup.add(sideRoadLeft);
+
+  // South Pond (สระน้ำขนาดใหญ่ข้างถนนคอนกรีตทิศใต้: ยาวจากถนนด้านหน้า x=-57 ถึงสุดแนวถนนหน้าโรงเรียน x=-90,
+  // และความกว้างระยะจากขอบถนนหน้าโรงเรียน z=31.2 ถึงเสาแรกของประตู 2 z=-16.0)
+  const southPondGroup = new THREE.Group();
+  southPondGroup.position.set(-73.5, 0, 7.6);
+
+  const sPondW = 33.0; // x: -90.0 .. -57.0
+  const sPondD = 47.2; // z: -16.0 .. +31.2
+  const sRimT = 0.85;
+
+  // 4 Concrete rim walls around the pond perimeter (top y = 0.20)
+  const sRimTBGeo = trackGeo(new THREE.BoxGeometry(sPondW, 0.28, sRimT));
+  const sRimLRGeo = trackGeo(new THREE.BoxGeometry(sRimT, 0.28, sPondD - sRimT * 2));
+  [-1, 1].forEach((sz) => {
+    const rim = new THREE.Mesh(sRimTBGeo, mats.concrete);
+    rim.position.set(0, 0.06, sz * (sPondD / 2 - sRimT / 2));
+    rim.castShadow = true;
+    rim.receiveShadow = true;
+    southPondGroup.add(rim);
+  });
+  [-1, 1].forEach((sx) => {
+    const rim = new THREE.Mesh(sRimLRGeo, mats.concrete);
+    rim.position.set(sx * (sPondW / 2 - sRimT / 2), 0.06, 0);
+    rim.castShadow = true;
+    rim.receiveShadow = true;
+    southPondGroup.add(rim);
+  });
+
+  // Recessed clear sky-blue pond water matching the main school pond
+  const southPondWater = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(sPondW - sRimT * 2, 0.16, sPondD - sRimT * 2)),
+    trackMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        roughness: 0.16,
+        metalness: 0.25,
+      })
+    )
+  );
+  southPondWater.position.y = 0.04;
+  southPondWater.receiveShadow = true;
+  southPondGroup.add(southPondWater);
+
+  // Small wooden viewing deck along the road-facing (+X) rim
+  const southPier = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(2.2, 0.16, 4.2)),
+    mats.woodWarm
+  );
+  southPier.position.set(sPondW / 2 - sRimT - 0.8, 0.22, 0);
+  southPier.castShadow = true;
+  southPondGroup.add(southPier);
+
+  // Lily pads & lotus blooms distributed across the pond
+  const southLilyGeo = trackGeo(new THREE.CylinderGeometry(0.6, 0.6, 0.04, 8));
+  const southLilyMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 }));
+  const southLotusGeo = trackGeo(new THREE.ConeGeometry(0.2, 0.28, 5));
+  const southLotusMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.5 }));
+
+  [
+    [-10.5, 16.5],
+    [-4.0, 12.0],
+    [6.5, 15.0],
+    [-9.5, 4.5],
+    [2.5, 2.0],
+    [9.5, -5.0],
+    [-7.5, -8.5],
+    [1.5, -14.5],
+    [-11.0, -16.0],
+    [8.0, -17.0],
+  ].forEach(([lx, lz], idx) => {
+    const pad = new THREE.Mesh(southLilyGeo, southLilyMat);
+    pad.position.set(lx, 0.135, lz);
+    southPondGroup.add(pad);
+
+    if (idx % 2 === 0) {
+      const lotus = new THREE.Mesh(southLotusGeo, southLotusMat);
+      lotus.position.set(lx, 0.26, lz);
+      southPondGroup.add(lotus);
+    }
+  });
+
+  campusGroup.add(southPondGroup);
+  tagClickable(southPondGroup, 'south_pond', clickables);
 
   // Perimeter Fence Builder
   const buildFenceSegment = (x1: number, z1: number, x2: number, z2: number) => {
