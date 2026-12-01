@@ -143,6 +143,7 @@ export function buildCampusScene(
   const nightPointLights: THREE.PointLight[] = [];
   const localGeometries: THREE.BufferGeometry[] = [];
   const localMaterials: THREE.Material[] = [];
+  const localTextures: THREE.Texture[] = [];
 
   const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
     localGeometries.push(g);
@@ -151,6 +152,10 @@ export function buildCampusScene(
   const trackMat = <T extends THREE.Material>(m: T): T => {
     localMaterials.push(m);
     return m;
+  };
+  const trackTex = <T extends THREE.Texture>(t: T): T => {
+    localTextures.push(t);
+    return t;
   };
 
   // =========================================================================
@@ -324,16 +329,16 @@ export function buildCampusScene(
     color: number;
     speed: number;
   }[] = [
-    // Inner lane (school side z = 34.2) moving +X
-    { x: -72, direction: 1, color: 0xdc2626, speed: 12.8 }, // Rosso Corsa Red
-    { x: -28, direction: 1, color: 0xf8fafc, speed: 12.8 }, // Pearl White
-    { x: 16, direction: 1, color: 0x2563eb, speed: 12.8 },  // Electric Blue
-    { x: 60, direction: 1, color: 0xfacc15, speed: 12.8 },  // Giallo Yellow
-    // Outer lane (z = 38.8) moving -X
-    { x: 74, direction: -1, color: 0xf97316, speed: 14.2 }, // Lamborghini Orange
-    { x: 30, direction: -1, color: 0x84cc16, speed: 14.2 }, // Mantis Lime Green
-    { x: -14, direction: -1, color: 0x9333ea, speed: 14.2 }, // Metallic Purple
-    { x: -58, direction: -1, color: 0x38bdf8, speed: 14.2 }, // Sky Cyan
+    // Inner lane (school side z = 34.2) moving +X (-30% speed)
+    { x: -72, direction: 1, color: 0xdc2626, speed: 8.96 }, // Rosso Corsa Red
+    { x: -28, direction: 1, color: 0xf8fafc, speed: 8.96 }, // Pearl White
+    { x: 16, direction: 1, color: 0x2563eb, speed: 8.96 },  // Electric Blue
+    { x: 60, direction: 1, color: 0xfacc15, speed: 8.96 },  // Giallo Yellow
+    // Outer lane (z = 38.8) moving -X (-30% speed)
+    { x: 74, direction: -1, color: 0xf97316, speed: 9.94 }, // Lamborghini Orange
+    { x: 30, direction: -1, color: 0x84cc16, speed: 9.94 }, // Mantis Lime Green
+    { x: -14, direction: -1, color: 0x9333ea, speed: 9.94 }, // Metallic Purple
+    { x: -58, direction: -1, color: 0x38bdf8, speed: 9.94 }, // Sky Cyan
   ];
 
   trafficSpecs.forEach(({ x, direction, color, speed }) => {
@@ -1085,7 +1090,8 @@ export function buildCampusScene(
   campusGroup.add(jatupit);
 
   // กันสาดด้านหลังอาคาร 4 ชั้น (เริ่มจากห้องที่ 3 z=9.50 ไปจนถึงขอบหลังคาทางเดิน z=-4.10)
-  // ลาดเอียงจากระดับชั้น 1 (x=28.0, y=3.43) ยาวถึงด้านนอกหลังคาทางเดิน (x=31.8, y=2.75) สีเดียวกับหลังคาทางเดิน
+  // ลาดเอียงจากระดับชั้น 1 (x=28.0, y=3.43) ยาวถึงด้านนอกหลังคาทางเดิน (x=31.8, y=2.75) หลังคาสีเทา
+  // ด้านล่างมีชุดม้าหินอ่อนวางตามขวางเรียงยาวตลอดแนวกันสาด
   const backAwningGroup = new THREE.Group();
   const awningZStart = -4.1;
   const awningZEnd = 9.5;
@@ -1096,9 +1102,17 @@ export function buildCampusScene(
   const awningSlopeLen = Math.hypot(awningRunX, awningDropY);
   const awningAngle = Math.atan2(awningDropY, awningRunX);
 
+  const awningGrayMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x6b7280,
+      roughness: 0.58,
+      metalness: 0.14,
+    })
+  );
+
   const backAwningRoof = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(awningSlopeLen, 0.14, awningLenZ)),
-    mats.roofOrange
+    awningGrayMat
   );
   backAwningRoof.position.set(
     28.0 + awningRunX / 2,
@@ -1137,8 +1151,210 @@ export function buildCampusScene(
     backAwningGroup.add(strut);
   });
 
+  // Procedural speckled Thai terrazzo/marble texture for marble bench sets
+  const marbleCanvas = document.createElement('canvas');
+  marbleCanvas.width = 256;
+  marbleCanvas.height = 128;
+  const mCtx = marbleCanvas.getContext('2d')!;
+  mCtx.fillStyle = '#eceae4';
+  mCtx.fillRect(0, 0, 256, 128);
+  const speckColors = ['#9ca3af', '#cbd5e1', '#6b7280', '#ffffff', '#d6d3d1'];
+  for (let i = 0; i < 420; i++) {
+    const sx = ((i * 73) % 256);
+    const sy = ((i * 47) % 128);
+    const sr = (i % 3) + 1;
+    mCtx.fillStyle = speckColors[i % speckColors.length];
+    mCtx.fillRect(sx, sy, sr, sr);
+  }
+  const marbleTex = trackTex(new THREE.CanvasTexture(marbleCanvas));
+  marbleTex.colorSpace = THREE.SRGBColorSpace;
+  marbleTex.wrapS = THREE.RepeatWrapping;
+  marbleTex.wrapT = THREE.RepeatWrapping;
+
+  const marbleTopMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: marbleTex,
+      roughness: 0.26,
+      metalness: 0.06,
+    })
+  );
+  const marbleLegMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x9ca3af,
+      roughness: 0.65,
+    })
+  );
+
+  // 5 Transverse marble bench sets (ม้าหินอ่อนตามขวาง) running end-to-end under the awning
+  const marbleTableTopGeo = trackGeo(new THREE.BoxGeometry(2.35, 0.08, 0.78));
+  const marbleTableLegGeo = trackGeo(new THREE.BoxGeometry(0.24, 0.66, 0.56));
+  const marbleSeatTopGeo = trackGeo(new THREE.BoxGeometry(2.25, 0.07, 0.36));
+  const marbleSeatLegGeo = trackGeo(new THREE.BoxGeometry(0.2, 0.38, 0.28));
+
+  [-2.95, -0.15, 2.65, 5.45, 8.25].forEach((mz) => {
+    const setGroup = new THREE.Group();
+    setGroup.position.set(30.05, 0.06, mz);
+
+    const tableTop = new THREE.Mesh(marbleTableTopGeo, marbleTopMat);
+    tableTop.position.y = 0.7;
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    setGroup.add(tableTop);
+
+    [-0.78, 0.78].forEach((lx) => {
+      const tLeg = new THREE.Mesh(marbleTableLegGeo, marbleLegMat);
+      tLeg.position.set(lx, 0.33, 0);
+      tLeg.castShadow = true;
+      setGroup.add(tLeg);
+    });
+
+    [-0.66, 0.66].forEach((sz) => {
+      const seatTop = new THREE.Mesh(marbleSeatTopGeo, marbleTopMat);
+      seatTop.position.set(0, 0.415, sz);
+      seatTop.castShadow = true;
+      seatTop.receiveShadow = true;
+      setGroup.add(seatTop);
+
+      [-0.74, 0.74].forEach((lx) => {
+        const sLeg = new THREE.Mesh(marbleSeatLegGeo, marbleLegMat);
+        sLeg.position.set(lx, 0.19, sz);
+        sLeg.castShadow = true;
+        setGroup.add(sLeg);
+      });
+    });
+
+    backAwningGroup.add(setGroup);
+  });
+
   campusGroup.add(backAwningGroup);
   tagClickable(backAwningGroup, 'jatupit', clickables);
+
+  // สวนหย่อมพร้อมชุดม้าหินอ่อนหน้าอาคาร 4 ชั้น ช่วงห้องที่ 1 ของแต่ละข้าง (ฝั่งใต้ z=-8.65 และฝั่งเหนือ z=14.65)
+  const frontGardensGroup = new THREE.Group();
+  const fgCurbGeo = trackGeo(new THREE.BoxGeometry(3.6, 0.22, 3.1));
+  const fgLawnGeo = trackGeo(new THREE.BoxGeometry(3.32, 0.24, 2.82));
+  const fgPadGeo = trackGeo(new THREE.BoxGeometry(1.95, 0.255, 1.78));
+
+  const fgTableTopGeo = trackGeo(new THREE.BoxGeometry(1.52, 0.07, 0.64));
+  const fgTableLegGeo = trackGeo(new THREE.BoxGeometry(0.18, 0.62, 0.44));
+  const fgSeatTopGeo = trackGeo(new THREE.BoxGeometry(1.46, 0.06, 0.3));
+  const fgSeatLegGeo = trackGeo(new THREE.BoxGeometry(0.16, 0.36, 0.24));
+
+  const shrubGeo = trackGeo(new THREE.DodecahedronGeometry(0.38, 0));
+  const smallShrubGeo = trackGeo(new THREE.DodecahedronGeometry(0.28, 0));
+  const flowerGeo = trackGeo(new THREE.DodecahedronGeometry(0.16, 0));
+  const topiaryTrunkGeo = trackGeo(new THREE.CylinderGeometry(0.08, 0.12, 0.85, 6));
+  const topiaryCrownGeo = trackGeo(new THREE.DodecahedronGeometry(0.55, 0));
+
+  const fgShrubMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85, flatShading: true })
+  );
+  const fgDeepShrubMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.88, flatShading: true })
+  );
+  const fgTrunkMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.9 })
+  );
+  const flowerMats = [0xf472b6, 0xfacc15, 0xfb7185, 0xc084fc].map((col) =>
+    trackMat(new THREE.MeshStandardMaterial({ color: col, roughness: 0.72, flatShading: true }))
+  );
+
+  [-8.65, 14.65].forEach((gz, gIdx) => {
+    const garden = new THREE.Group();
+    garden.position.set(17.65, 0, gz);
+
+    const curb = new THREE.Mesh(fgCurbGeo, mats.wallWhite);
+    curb.position.y = 0.11;
+    curb.castShadow = true;
+    curb.receiveShadow = true;
+    garden.add(curb);
+
+    const lawn = new THREE.Mesh(fgLawnGeo, mats.grass);
+    lawn.position.y = 0.12;
+    lawn.receiveShadow = true;
+    garden.add(lawn);
+
+    const pad = new THREE.Mesh(fgPadGeo, mats.concrete);
+    pad.position.set(-0.45, 0.1275, 0);
+    pad.receiveShadow = true;
+    garden.add(pad);
+
+    // Marble table & bench set inside the garden
+    const benchSet = new THREE.Group();
+    benchSet.position.set(-0.45, 0.255, 0);
+
+    const tTop = new THREE.Mesh(fgTableTopGeo, marbleTopMat);
+    tTop.position.y = 0.655;
+    tTop.castShadow = true;
+    tTop.receiveShadow = true;
+    benchSet.add(tTop);
+
+    [-0.48, 0.48].forEach((lx) => {
+      const tLeg = new THREE.Mesh(fgTableLegGeo, marbleLegMat);
+      tLeg.position.set(lx, 0.31, 0);
+      tLeg.castShadow = true;
+      benchSet.add(tLeg);
+    });
+
+    [-0.54, 0.54].forEach((sz) => {
+      const sTop = new THREE.Mesh(fgSeatTopGeo, marbleTopMat);
+      sTop.position.set(0, 0.39, sz);
+      sTop.castShadow = true;
+      sTop.receiveShadow = true;
+      benchSet.add(sTop);
+
+      [-0.46, 0.46].forEach((lx) => {
+        const sLeg = new THREE.Mesh(fgSeatLegGeo, marbleLegMat);
+        sLeg.position.set(lx, 0.18, sz);
+        sLeg.castShadow = true;
+        benchSet.add(sLeg);
+      });
+    });
+
+    garden.add(benchSet);
+
+    // Ornamental shrubs, center garden tree & flowers along the building edge & outer corners
+    const tTrunk = new THREE.Mesh(topiaryTrunkGeo, fgTrunkMat);
+    tTrunk.position.set(1.06, 0.66, 0);
+    tTrunk.castShadow = true;
+    garden.add(tTrunk);
+
+    const tCrown = new THREE.Mesh(topiaryCrownGeo, fgDeepShrubMat);
+    tCrown.position.set(1.06, 1.32, 0);
+    tCrown.castShadow = true;
+    garden.add(tCrown);
+
+    [-0.82, 0.82].forEach((bz, bIdx) => {
+      const bush = new THREE.Mesh(shrubGeo, bIdx === 0 ? fgShrubMat : fgDeepShrubMat);
+      bush.position.set(1.08, 0.5, bz);
+      bush.castShadow = true;
+      garden.add(bush);
+    });
+
+    [-1.12, 1.12].forEach((cz) => {
+      const cornerBush = new THREE.Mesh(smallShrubGeo, fgShrubMat);
+      cornerBush.position.set(-1.26, 0.42, cz);
+      cornerBush.castShadow = true;
+      garden.add(cornerBush);
+    });
+
+    const flowerOffsets: [number, number][] = [
+      [0.82, -0.44],
+      [0.82, 0.44],
+      [-0.82, -1.14],
+      [-0.82, 1.14],
+    ];
+    flowerOffsets.forEach(([fx, fz], fIdx) => {
+      const flower = new THREE.Mesh(flowerGeo, flowerMats[(fIdx + gIdx) % flowerMats.length]);
+      flower.position.set(fx, 0.34, fz);
+      garden.add(flower);
+    });
+
+    frontGardensGroup.add(garden);
+  });
+
+  campusGroup.add(frontGardensGroup);
+  tagClickable(frontGardensGroup, 'jatupit', clickables);
 
   // =========================================================================
   // 4. LEFT ZONE: FOOTBALL FIELD, CEREMONIAL PAVILION, TRIPITCHAYA (3F), THAWAWIT (2F)
@@ -2767,7 +2983,7 @@ export function buildCampusScene(
     // Plaza & football-field-edge accent trees (moved flush along the grass strip beside the football field)
     [1.1, 13, 1.1, true],
     [1.1, -5, 1.2, false],
-    [17.5, -10.5, 1.0, true],
+    [17.5, -11.9, 1.0, true],
     [-36, -15, 1.05, false],
   ];
 
@@ -2952,6 +3168,7 @@ export function buildCampusScene(
     dispose: () => {
       localGeometries.forEach((g) => g.dispose());
       localMaterials.forEach((m) => m.dispose());
+      localTextures.forEach((t) => t.dispose());
     },
   };
 }
