@@ -828,14 +828,14 @@ export function buildCampusScene(
   // Internal Campus Road:
   // 1) Left Entry Lane (x = 8.4) straight in from main gate past center guard booth, turning 90-deg south (-X) through Gate 2
   // 2) Right Exit Lane (x = 14.8) straight out past right side of center guard booth to main road
-  // 3) Branches 90-deg north (+X) beside the 4-story building to the female restrooms, then turns 90-deg west (-Z) to the co-op
+  // 3) Branches 90-deg north (+X) beside the 4-story building to the female restrooms, then turns 90-deg west (-Z) past co-op to male restrooms
   const roadGroup = new THREE.Group();
   const roadSegments: [number, number, number, number][] = [
     [8.4, 7.35, 3.1, 48.9],       // Left Entry Lane straight from main road edge (z: -17.1 .. +31.8)
     [14.8, 26.35, 3.1, 10.9],     // Right Exit Lane from N-branch road out to main road edge (z: +20.9 .. +31.8)
     [-21.625, -18.8, 63.15, 3.4], // 90-deg turn south in front of 3F & 2F buildings through Gate 2 to sideRoadLeft
     [24.625, 19.2, 29.35, 3.4],   // 90-deg turn north beside 4-story building to front of female restrooms (x: 9.95 .. 39.3)
-    [37.6, 6.35, 3.4, 22.3],      // 90-deg turn west along restrooms & moto parking to front of co-op (z: -4.8 .. +17.5)
+    [37.6, 3.25, 3.4, 28.5],      // 90-deg turn west along restrooms, moto parking & co-op to front of male restrooms (z: -11.0 .. +17.5)
   ];
   roadSegments.forEach(([rx, rz, rw, rd]) => {
     const seg = new THREE.Mesh(
@@ -896,7 +896,7 @@ export function buildCampusScene(
     dash.position.set(x, 0.155, 19.2);
     roadGroup.add(dash);
   }
-  for (let z = -3.8; z <= 17.2; z += 3.2) {
+  for (let z = -9.8; z <= 17.2; z += 3.2) {
     const dash = new THREE.Mesh(
       trackGeo(new THREE.BoxGeometry(0.16, 0.02, 1.4)),
       mats.roofGold
@@ -1154,6 +1154,87 @@ export function buildCampusScene(
 
     tagClickable(group, opts.id, clickables);
     return group;
+  };
+
+  const addBuildingRoofSign = (
+    building: THREE.Group,
+    locationId: string,
+    text: string,
+    buildingLength: number,
+    signH: number,
+    floors: number,
+    floorHeight: number,
+    depth: number,
+    roofHeight: number
+  ) => {
+    const roofLength = buildingLength + 1.7; // full hip roof length including both 0.85m overhangs
+    const signW = Math.min(roofLength * 0.62, signH * 3.5);
+    const canvasH = 384;
+    const canvasW = Math.max(1024, Math.round(canvasH * (signW / signH)));
+
+    const signCanvas = document.createElement('canvas');
+    signCanvas.width = canvasW;
+    signCanvas.height = canvasH;
+    const sCtx = signCanvas.getContext('2d')!;
+    sCtx.clearRect(0, 0, canvasW, canvasH);
+    sCtx.textAlign = 'center';
+    sCtx.textBaseline = 'middle';
+    const baseFontSize = 240;
+    sCtx.font = `900 ${baseFontSize}px "Prompt", "Kanit", "Sarabun", "Noto Sans Thai", "Tahoma", sans-serif`;
+
+    const measuredW = Math.max(1, sCtx.measureText(text).width);
+    const uniformScale = Math.min((canvasW * 0.9) / measuredW, (canvasH * 0.78) / baseFontSize);
+    const centerY = canvasH * 0.52;
+
+    sCtx.save();
+    sCtx.translate(canvasW / 2, centerY);
+    sCtx.scale(uniformScale, uniformScale);
+
+    // Subtle carved recessed edge shadow behind white tiles
+    sCtx.fillStyle = 'rgba(68, 18, 6, 0.92)';
+    sCtx.fillText(text, 7, 10);
+    // Crisp white engraved lettering
+    sCtx.lineJoin = 'round';
+    sCtx.lineWidth = 8;
+    sCtx.strokeStyle = '#ffffff';
+    sCtx.strokeText(text, 0, 0);
+    sCtx.fillStyle = '#ffffff';
+    sCtx.fillText(text, 0, 0);
+    sCtx.restore();
+
+    const signTex = trackTex(new THREE.CanvasTexture(signCanvas));
+    signTex.colorSpace = THREE.SRGBColorSpace;
+    signTex.anisotropy = 4;
+
+    const signGeo = trackGeo(new THREE.PlaneGeometry(signW, signH));
+    signGeo.rotateX(-Math.PI / 2);
+
+    const signMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        map: signTex,
+        alphaTest: 0.35,
+        roughness: 0.42,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+
+    const roofBaseY = 0.45 + floors * floorHeight + 0.24;
+    const roofHd = depth / 2 + 0.85;
+    const slopeAngle = Math.atan2(roofHeight, roofHd);
+    const slopeRatio = 0.36;
+    const normalOffset = 0.035;
+
+    const roofSignMesh = new THREE.Mesh(signGeo, signMat);
+    roofSignMesh.position.set(
+      0,
+      roofBaseY + slopeRatio * roofHeight + Math.cos(slopeAngle) * normalOffset,
+      (1 - slopeRatio) * roofHd + Math.sin(slopeAngle) * normalOffset
+    );
+    roofSignMesh.rotation.x = slopeAngle;
+    building.add(roofSignMesh);
+    tagClickable(roofSignMesh, locationId, clickables);
   };
 
   // อาคารจตุพิทย์ (Main 4-Story Building, Orange Roof, facing -X onto concrete plaza)
@@ -1909,60 +1990,7 @@ export function buildCampusScene(
     hasDoublePortico: false,
   });
   thawawit.position.set(-38.5, 0, -28.9);
-
-  // Engraved white roof tile lettering "MP126" on the front (+Z) hip roof slope
-  const roofSignCanvas = document.createElement('canvas');
-  roofSignCanvas.width = 1024;
-  roofSignCanvas.height = 320;
-  const rsCtx = roofSignCanvas.getContext('2d')!;
-  rsCtx.clearRect(0, 0, 1024, 320);
-  rsCtx.textAlign = 'center';
-  rsCtx.textBaseline = 'middle';
-  rsCtx.font = '900 195px "Prompt", "Kanit", "Inter", "Arial Black", sans-serif';
-  // Subtle carved recessed edge shadow behind white tiles
-  rsCtx.fillStyle = 'rgba(68, 18, 6, 0.92)';
-  rsCtx.fillText('MP126', 518, 170);
-  // Crisp white engraved lettering
-  rsCtx.lineJoin = 'round';
-  rsCtx.lineWidth = 6;
-  rsCtx.strokeStyle = '#ffffff';
-  rsCtx.strokeText('MP126', 512, 162);
-  rsCtx.fillStyle = '#ffffff';
-  rsCtx.fillText('MP126', 512, 162);
-
-  const roofSignTex = trackTex(new THREE.CanvasTexture(roofSignCanvas));
-  roofSignTex.colorSpace = THREE.SRGBColorSpace;
-  roofSignTex.anisotropy = 4;
-
-  const roofSignGeo = trackGeo(new THREE.PlaneGeometry(9.4, 2.2));
-  roofSignGeo.rotateX(-Math.PI / 2);
-
-  const roofSignMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: roofSignTex,
-      alphaTest: 0.35,
-      roughness: 0.42,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    })
-  );
-
-  const tRoofHd = 7.0 / 2 + 0.85; // 4.35
-  const tRoofH = 2.6;
-  const tSlopeAngle = Math.atan2(tRoofH, tRoofHd);
-  const tSlopeRatio = 0.42;
-  const tNormalOffset = 0.035;
-
-  const thawawitRoofSign = new THREE.Mesh(roofSignGeo, roofSignMat);
-  thawawitRoofSign.position.set(
-    0,
-    6.89 + tSlopeRatio * tRoofH + Math.cos(tSlopeAngle) * tNormalOffset,
-    (1 - tSlopeRatio) * tRoofHd + Math.sin(tSlopeAngle) * tNormalOffset
-  );
-  thawawitRoofSign.rotation.x = tSlopeAngle;
-  thawawit.add(thawawitRoofSign);
-  tagClickable(thawawitRoofSign, 'thawawit', clickables);
+  addBuildingRoofSign(thawawit, 'thawawit', 'MP126', 14.5, 2.6, 2, 3.1, 7.0, 2.6);
 
   campusGroup.add(thawawit);
 
@@ -3036,14 +3064,10 @@ export function buildCampusScene(
     luangPuGroup.add(win);
   });
 
-  const lpRoof = createHipRoof(5.8, 14.5, 2.1, 0.65, mats.roofOrange);
-  lpRoof.position.y = 4.25;
-  luangPuGroup.add(lpRoof);
-
   campusGroup.add(luangPuGroup);
   tagClickable(luangPuGroup, 'luangpu', clickables);
 
-  // โรงอาหารแบบโล่ง (Open-Air Canteen Pavilion - aligned at x = 43.0, open on all 4 sides)
+  // โรงอาหารแบบโล่ง (Open-Air Canteen Pavilion - aligned at x = 43.0, open on all 4 sides, sharing unified roof with อาคารหลวงปู่)
   const canteenGroup = new THREE.Group();
   canteenGroup.position.set(43.0, 0, -17.5);
 
@@ -3055,26 +3079,26 @@ export function buildCampusScene(
   ctFloor.receiveShadow = true;
   canteenGroup.add(ctFloor);
 
-  // Open structural columns around all four corners & sides (no solid walls)
+  // Open structural columns around all four corners & sides reaching unified roofline (y = 4.25)
   [-3.0, 3.0].forEach((px) => {
     [-4.1, -1.4, 1.4, 4.1].forEach((pz) => {
       const pillar = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(0.3, 3.35, 0.3)),
+        trackGeo(new THREE.BoxGeometry(0.3, 3.95, 0.3)),
         mats.trimPeach
       );
-      pillar.position.set(px, 2.0, pz);
+      pillar.position.set(px, 2.3, pz);
       pillar.castShadow = true;
       canteenGroup.add(pillar);
     });
   });
 
-  // Open perimeter eave beams supporting the hipped roof
+  // Open perimeter eave beams supporting the unified roof
   [-3.0, 3.0].forEach((bx) => {
     const longBeam = new THREE.Mesh(
       trackGeo(new THREE.BoxGeometry(0.28, 0.24, 8.6)),
       mats.wallWhite
     );
-    longBeam.position.set(bx, 3.55, 0);
+    longBeam.position.set(bx, 4.13, 0);
     canteenGroup.add(longBeam);
   });
   [-4.1, 4.1].forEach((bz) => {
@@ -3082,7 +3106,7 @@ export function buildCampusScene(
       trackGeo(new THREE.BoxGeometry(6.3, 0.24, 0.28)),
       mats.wallWhite
     );
-    endBeam.position.set(0, 3.55, bz);
+    endBeam.position.set(0, 4.13, bz);
     canteenGroup.add(endBeam);
   });
 
@@ -3109,7 +3133,7 @@ export function buildCampusScene(
       trackGeo(new THREE.SphereGeometry(0.22, 8, 8)),
       mats.lampBulbMat
     );
-    bulb.position.set(0, 3.25, lz);
+    bulb.position.set(0, 3.55, lz);
     canteenGroup.add(bulb);
   });
 
@@ -3132,12 +3156,37 @@ export function buildCampusScene(
     });
   });
 
-  const ctRoof = createHipRoof(7.0, 9.8, 2.1, 0.65, mats.roofRedOrange);
-  ctRoof.position.y = 3.65;
-  canteenGroup.add(ctRoof);
-
   campusGroup.add(canteenGroup);
   tagClickable(canteenGroup, 'canteen', clickables);
+
+  // หลังคาผืนเดียวกันเชื่อมโรงอาหารและอาคารหลวงปู่ (Unified continuous roof spanning z: -38.2 .. -12.6, center z = -25.4)
+  const canteenLuangPuRoofGroup = new THREE.Group();
+  canteenLuangPuRoofGroup.position.set(43.0, 0, -25.4);
+
+  const unifiedFascia = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(6.9, 0.22, 25.9)),
+    mats.wallWhite
+  );
+  unifiedFascia.position.y = 4.18;
+  unifiedFascia.castShadow = true;
+  unifiedFascia.receiveShadow = true;
+  canteenLuangPuRoofGroup.add(unifiedFascia);
+
+  const unifiedRoof = createHipRoof(6.6, 25.6, 2.2, 0.65, mats.roofOrange);
+  unifiedRoof.position.y = 4.25;
+  canteenLuangPuRoofGroup.add(unifiedRoof);
+
+  // Concrete breezeway floor linking Luang Pu Hall base (z=-23.5) and Canteen slab (z=-22.4) under the unified roof
+  const breezewaySlab = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(6.4, 0.25, 1.3)),
+    mats.concrete
+  );
+  breezewaySlab.position.set(0, 0.125, 2.45);
+  breezewaySlab.receiveShadow = true;
+  canteenLuangPuRoofGroup.add(breezewaySlab);
+
+  campusGroup.add(canteenLuangPuRoofGroup);
+  tagClickable(canteenLuangPuRoofGroup, 'canteen', clickables);
 
   // กันสาดข้างโรงอาหารยาวไปทางทิศตะวันตกสิ้นสุดระดับอาคารหลวงปู่ กว้างจรดกำแพงรั้ว (+X = 52.34) ด้านข้างโปร่งใสเป็นตาข่าย
   const sideAwningGroup = new THREE.Group();
@@ -3288,24 +3337,40 @@ export function buildCampusScene(
     sideAwningGroup.add(bulb);
   });
 
-  [-7.5, 0, 7.5].forEach((bz) => {
-    const sideBench = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(1.0, 0.12, 3.4)),
-      mats.woodWarm
-    );
-    sideBench.position.set(1.65, 0.56, bz);
-    sideBench.castShadow = true;
-    sideAwningGroup.add(sideBench);
+  // 8 Transverse marble bench sets (ม้าหินอ่อนวางแนวขวางกลางห้อง) from Canteen (z=-14.4) to Luang Pu Hall Room 4 (z=-34.0)
+  [-8.6, -5.8, -3.0, -0.2, 2.6, 5.4, 8.2, 11.0].forEach((mz) => {
+    const setGroup = new THREE.Group();
+    setGroup.position.set(0.1, 0.08, mz);
 
-    [-1.2, 1.2].forEach((lz) => {
-      const benchLeg = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(0.82, 0.44, 0.2)),
-        mats.concrete
-      );
-      benchLeg.position.set(1.65, 0.28, bz + lz);
-      benchLeg.castShadow = true;
-      sideAwningGroup.add(benchLeg);
+    const tableTop = new THREE.Mesh(marbleTableTopGeo, marbleTopMat);
+    tableTop.position.y = 0.7;
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    setGroup.add(tableTop);
+
+    [-0.78, 0.78].forEach((lx) => {
+      const tLeg = new THREE.Mesh(marbleTableLegGeo, marbleLegMat);
+      tLeg.position.set(lx, 0.33, 0);
+      tLeg.castShadow = true;
+      setGroup.add(tLeg);
     });
+
+    [-0.66, 0.66].forEach((sz) => {
+      const seatTop = new THREE.Mesh(marbleSeatTopGeo, marbleTopMat);
+      seatTop.position.set(0, 0.415, sz);
+      seatTop.castShadow = true;
+      seatTop.receiveShadow = true;
+      setGroup.add(seatTop);
+
+      [-0.74, 0.74].forEach((lx) => {
+        const sLeg = new THREE.Mesh(marbleSeatLegGeo, marbleLegMat);
+        sLeg.position.set(lx, 0.19, sz);
+        sLeg.castShadow = true;
+        setGroup.add(sLeg);
+      });
+    });
+
+    sideAwningGroup.add(setGroup);
   });
 
   campusGroup.add(sideAwningGroup);
