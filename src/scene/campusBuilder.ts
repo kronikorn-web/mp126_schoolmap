@@ -1446,15 +1446,7 @@ export function buildCampusScene(
   const footballGroup = new THREE.Group();
   footballGroup.position.set(-19, 0, 7);
 
-  const pitch = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(37, 0.12, 26)),
-    mats.footballTurfMat
-  );
-  pitch.position.y = 0.03;
-  pitch.receiveShadow = true;
-  footballGroup.add(pitch);
-
-  // 4-Lane Athletics Running Track (ลู่วิ่งรอบสนามฟุตบอล) wrapping cleanly around the pitch
+  // 4-Lane Athletics Running Track (ลู่วิ่งสีเขียวเข้มรอบสนามฟุตบอล) & Curved Football Pitch
   const makeRoundedRectPath = (hw: number, hd: number, r: number, clockwise = false) => {
     const path = new THREE.Path();
     const cr = Math.min(r, hw - 0.01, hd - 0.01);
@@ -1482,6 +1474,26 @@ export function buildCampusScene(
     return path;
   };
 
+  // Curved football pitch matching the inner curve of the running track (no sharp corners protruding into track)
+  const pitchShape = new THREE.Shape(makeRoundedRectPath(18.38, 12.88, 2.43, false).getPoints(16));
+  const pitchGeo = trackGeo(
+    new THREE.ExtrudeGeometry(pitchShape, { depth: 0.085, bevelEnabled: false, curveSegments: 16 })
+  );
+  pitchGeo.rotateX(-Math.PI / 2);
+  const pitchPosAttr = pitchGeo.attributes.position;
+  const pitchUvAttr = pitchGeo.attributes.uv;
+  for (let i = 0; i < pitchPosAttr.count; i++) {
+    const px = pitchPosAttr.getX(i);
+    const pz = pitchPosAttr.getZ(i);
+    pitchUvAttr.setXY(i, (px + 18.5) / 37.0, (pz + 13.0) / 26.0);
+  }
+  pitchUvAttr.needsUpdate = true;
+
+  const pitch = new THREE.Mesh(pitchGeo, mats.footballTurfMat);
+  pitch.position.y = 0.01;
+  pitch.receiveShadow = true;
+  footballGroup.add(pitch);
+
   const createTrackRingGeo = (
     innerHw: number,
     innerHd: number,
@@ -1505,7 +1517,7 @@ export function buildCampusScene(
 
   // Outer & inner concrete track curbs
   const trackOuterCurb = new THREE.Mesh(
-    createTrackRingGeo(21.45, 15.95, 5.5, 21.75, 16.25, 5.8, 0.08),
+    createTrackRingGeo(21.45, 15.95, 5.5, 21.75, 16.25, 5.8, 0.085),
     mats.concrete
   );
   trackOuterCurb.position.y = 0.01;
@@ -1513,23 +1525,23 @@ export function buildCampusScene(
   footballGroup.add(trackOuterCurb);
 
   const trackInnerCurb = new THREE.Mesh(
-    createTrackRingGeo(18.38, 12.88, 2.43, 18.55, 13.05, 2.6, 0.095),
+    createTrackRingGeo(18.38, 12.88, 2.43, 18.55, 13.05, 2.6, 0.098),
     mats.concrete
   );
   trackInnerCurb.position.y = 0.01;
   trackInnerCurb.receiveShadow = true;
   footballGroup.add(trackInnerCurb);
 
-  // Red-terracotta synthetic running track surface (width = 2.9m, 4 lanes of 0.725m)
+  // Light orange synthetic running track surface (width = 2.9m, 4 lanes of 0.725m)
   const runningTrackMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xc2410c,
-      roughness: 0.78,
+      color: 0xfb923c,
+      roughness: 0.74,
       metalness: 0.04,
     })
   );
   const trackSurface = new THREE.Mesh(
-    createTrackRingGeo(18.55, 13.05, 2.6, 21.45, 15.95, 5.5, 0.09),
+    createTrackRingGeo(18.55, 13.05, 2.6, 21.45, 15.95, 5.5, 0.092),
     runningTrackMat
   );
   trackSurface.position.y = 0.01;
@@ -1559,17 +1571,17 @@ export function buildCampusScene(
       ),
       trackLineMat
     );
-    lineMesh.position.y = 0.104;
+    lineMesh.position.y = 0.106;
     footballGroup.add(lineMesh);
   });
 
-  // White finish line & lane numbers check strip along East (+Z) home straight in front of bleachers
+  // White finish line & sprint check strip along East (+Z) home straight in front of bleachers
   const finishLine = new THREE.Mesh(
     trackGeo(new THREE.PlaneGeometry(0.16, 2.86)),
     trackLineMat
   );
   finishLine.rotation.x = -Math.PI / 2;
-  finishLine.position.set(0, 0.106, 14.5);
+  finishLine.position.set(0, 0.108, 14.5);
   footballGroup.add(finishLine);
 
   [-8.0, 8.0].forEach((sx) => {
@@ -1578,7 +1590,7 @@ export function buildCampusScene(
       trackLineMat
     );
     startMark.rotation.x = -Math.PI / 2;
-    startMark.position.set(sx, 0.106, 14.5);
+    startMark.position.set(sx, 0.108, 14.5);
     footballGroup.add(startMark);
   });
 
