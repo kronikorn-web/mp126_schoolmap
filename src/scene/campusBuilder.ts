@@ -1454,6 +1454,134 @@ export function buildCampusScene(
   pitch.receiveShadow = true;
   footballGroup.add(pitch);
 
+  // 4-Lane Athletics Running Track (ลู่วิ่งรอบสนามฟุตบอล) wrapping cleanly around the pitch
+  const makeRoundedRectPath = (hw: number, hd: number, r: number, clockwise = false) => {
+    const path = new THREE.Path();
+    const cr = Math.min(r, hw - 0.01, hd - 0.01);
+    if (!clockwise) {
+      path.moveTo(-hw + cr, -hd);
+      path.lineTo(hw - cr, -hd);
+      path.quadraticCurveTo(hw, -hd, hw, -hd + cr);
+      path.lineTo(hw, hd - cr);
+      path.quadraticCurveTo(hw, hd, hw - cr, hd);
+      path.lineTo(-hw + cr, hd);
+      path.quadraticCurveTo(-hw, hd, -hw, hd - cr);
+      path.lineTo(-hw, -hd + cr);
+      path.quadraticCurveTo(-hw, -hd, -hw + cr, -hd);
+    } else {
+      path.moveTo(-hw + cr, -hd);
+      path.quadraticCurveTo(-hw, -hd, -hw, -hd + cr);
+      path.lineTo(-hw, hd - cr);
+      path.quadraticCurveTo(-hw, hd, -hw + cr, hd);
+      path.lineTo(hw - cr, hd);
+      path.quadraticCurveTo(hw, hd, hw, hd - cr);
+      path.lineTo(hw, -hd + cr);
+      path.quadraticCurveTo(hw, -hd, hw - cr, -hd);
+      path.lineTo(-hw + cr, -hd);
+    }
+    return path;
+  };
+
+  const createTrackRingGeo = (
+    innerHw: number,
+    innerHd: number,
+    innerR: number,
+    outerHw: number,
+    outerHd: number,
+    outerR: number,
+    thickness = 0
+  ) => {
+    const outerPath = makeRoundedRectPath(outerHw, outerHd, outerR, false);
+    const shape = new THREE.Shape(outerPath.getPoints(16));
+    shape.holes.push(makeRoundedRectPath(innerHw, innerHd, innerR, true));
+
+    const geo =
+      thickness > 0
+        ? new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 16 })
+        : new THREE.ShapeGeometry(shape, 16);
+    geo.rotateX(-Math.PI / 2);
+    return trackGeo(geo);
+  };
+
+  // Outer & inner concrete track curbs
+  const trackOuterCurb = new THREE.Mesh(
+    createTrackRingGeo(21.45, 15.95, 5.5, 21.75, 16.25, 5.8, 0.08),
+    mats.concrete
+  );
+  trackOuterCurb.position.y = 0.01;
+  trackOuterCurb.receiveShadow = true;
+  footballGroup.add(trackOuterCurb);
+
+  const trackInnerCurb = new THREE.Mesh(
+    createTrackRingGeo(18.38, 12.88, 2.43, 18.55, 13.05, 2.6, 0.095),
+    mats.concrete
+  );
+  trackInnerCurb.position.y = 0.01;
+  trackInnerCurb.receiveShadow = true;
+  footballGroup.add(trackInnerCurb);
+
+  // Red-terracotta synthetic running track surface (width = 2.9m, 4 lanes of 0.725m)
+  const runningTrackMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xc2410c,
+      roughness: 0.78,
+      metalness: 0.04,
+    })
+  );
+  const trackSurface = new THREE.Mesh(
+    createTrackRingGeo(18.55, 13.05, 2.6, 21.45, 15.95, 5.5, 0.09),
+    runningTrackMat
+  );
+  trackSurface.position.y = 0.01;
+  trackSurface.receiveShadow = true;
+  footballGroup.add(trackSurface);
+
+  // Crisp white lane markings (inner, 3 lane dividers, outer)
+  const trackLineMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.65,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
+  );
+  [0.03, 0.725, 1.45, 2.175, 2.86].forEach((offset) => {
+    const lineMesh = new THREE.Mesh(
+      createTrackRingGeo(
+        18.55 + offset - 0.025,
+        13.05 + offset - 0.025,
+        2.6 + offset - 0.025,
+        18.55 + offset + 0.025,
+        13.05 + offset + 0.025,
+        2.6 + offset + 0.025,
+        0
+      ),
+      trackLineMat
+    );
+    lineMesh.position.y = 0.104;
+    footballGroup.add(lineMesh);
+  });
+
+  // White finish line & lane numbers check strip along East (+Z) home straight in front of bleachers
+  const finishLine = new THREE.Mesh(
+    trackGeo(new THREE.PlaneGeometry(0.16, 2.86)),
+    trackLineMat
+  );
+  finishLine.rotation.x = -Math.PI / 2;
+  finishLine.position.set(0, 0.106, 14.5);
+  footballGroup.add(finishLine);
+
+  [-8.0, 8.0].forEach((sx) => {
+    const startMark = new THREE.Mesh(
+      trackGeo(new THREE.PlaneGeometry(0.09, 2.86)),
+      trackLineMat
+    );
+    startMark.rotation.x = -Math.PI / 2;
+    startMark.position.set(sx, 0.106, 14.5);
+    footballGroup.add(startMark);
+  });
+
   // Two 3D Low-Poly Football Goals (East-West or Left-Right on pitch)
   [-15.8, 15.8].forEach((gx) => {
     const goalGroup = new THREE.Group();
@@ -1643,9 +1771,9 @@ export function buildCampusScene(
   campusGroup.add(sportsFlagsGroup);
   tagClickable(sportsFlagsGroup, 'sports_flags', clickables);
 
-  // ศาลาพลังสุข (beside football field, in front of buildings)
+  // ศาลาพลังสุข (เลื่อนไปทางทิศตะวันตกชิดขอบถนนภายในโรงเรียน z = -17.1 เพื่อเว้นทางลู่วิ่งรอบสนามฟุตบอล)
   const salaGroup = new THREE.Group();
-  salaGroup.position.set(-26, 0, -11.5);
+  salaGroup.position.set(-26, 0, -14.25);
 
   const salaBase = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(8.6, 0.7, 5.4)),
@@ -1662,6 +1790,15 @@ export function buildCampusScene(
   );
   salaStep.position.set(0, 0.18, 3.0);
   salaGroup.add(salaStep);
+
+  // Connecting concrete pad from Sala steps straight to the running track curb
+  const salaTrackApron = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(3.8, 0.08, 1.85)),
+    mats.concrete
+  );
+  salaTrackApron.position.set(0, 0.03, 4.25);
+  salaTrackApron.receiveShadow = true;
+  salaGroup.add(salaTrackApron);
 
   // 6 Thai Pavilion Pillars + Yellow/Gold Railings
   [-3.6, 0, 3.6].forEach((sx) => {
@@ -3961,9 +4098,9 @@ export function buildCampusScene(
     [8, -50.2, 1.25, false],
     // Right perimeter trees (cleanly along x = 50.2 outside buildings)
     [50.2, 8, 1.25, false],
-    // Plaza & football-field-edge accent trees (moved flush along the grass strip beside the football field)
-    [1.1, 13, 1.1, true],
-    [1.1, -5, 1.2, false],
+    // Plaza & football-field-edge accent trees (outside running track between curb x=2.85 and road x=6.85)
+    [5.0, 13, 1.1, true],
+    [5.0, -5, 1.2, false],
     [17.5, -11.9, 1.0, true],
     [-36, -15, 1.05, false],
   ];
@@ -4056,14 +4193,10 @@ export function buildCampusScene(
     [-4, 31.2, true],
     [19.4, 31.2, false],
     [35, 31.2, false],
-    // Football-field edge lamps in front of flagpole (moved flush along the grass border at x = 1.4)
-    [1.4, 16, false],
-    [1.4, 2, true],
+    // Grass border outside running track / plaza edge
     [1.4, -11, false],
     [17.5, 12, false],
     [17.5, -4, false],
-    // Football field & Pavilion edge
-    [-26, -7.8, true],
     [-6, -15, false],
     // Basketball & Canteen zone
     [12.5, -18.5, true],
