@@ -2158,6 +2158,267 @@ export function buildCampusScene(
   campusGroup.add(beachVolleyballGroup);
   tagClickable(beachVolleyballGroup, 'beach_volleyball', clickables);
 
+  // หอพระ "หลวงปู่ปากแดง" ด้านหลังอาคาร 3 ชั้น ช่วงห้องที่ 3 กึ่งกลางระหว่างอาคารเรียนกับกำแพงด้านหลัง (z = -42.75) หันหน้าไปทางทิศตะวันออก (+Z)
+  const shrinePakDaengGroup = new THREE.Group();
+  shrinePakDaengGroup.position.set(-18.5, 0, -42.75);
+
+  // Concrete approach walkway connecting back of 3-story building (z = -33.4) to shrine front steps (z = -40.25)
+  const pdWalkway = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(2.0, 0.08, 7.1)),
+    mats.concrete
+  );
+  pdWalkway.position.set(0, 0.03, 5.9);
+  pdWalkway.receiveShadow = true;
+  shrinePakDaengGroup.add(pdWalkway);
+
+  // Raised concrete terrace pad & front steps facing East (+Z)
+  const pdTerrace = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(4.4, 0.34, 4.8)),
+    mats.concrete
+  );
+  pdTerrace.position.y = 0.17;
+  pdTerrace.receiveShadow = true;
+  pdTerrace.castShadow = true;
+  shrinePakDaengGroup.add(pdTerrace);
+
+  [
+    { z: 2.65, y: 0.22, h: 0.22 },
+    { z: 3.1, y: 0.11, h: 0.12 },
+  ].forEach((st) => {
+    const step = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(2.2, st.h, 0.48)),
+      mats.trimPeach
+    );
+    step.position.set(0, st.y, st.z);
+    step.receiveShadow = true;
+    shrinePakDaengGroup.add(step);
+  });
+
+  // Elevated cream-white shrine platform
+  const pdPlinth = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(3.0, 0.56, 3.0)),
+    mats.wallWhite
+  );
+  pdPlinth.position.y = 0.34 + 0.28;
+  pdPlinth.castShadow = true;
+  pdPlinth.receiveShadow = true;
+  shrinePakDaengGroup.add(pdPlinth);
+
+  // 4 Gold pavilion columns
+  [-1.18, 1.18].forEach((sx) => {
+    [-1.18, 1.18].forEach((sz) => {
+      const col = new THREE.Mesh(
+        trackGeo(new THREE.CylinderGeometry(0.11, 0.13, 2.25, 8)),
+        mats.roofGold
+      );
+      col.position.set(sx, 0.9 + 1.125, sz);
+      col.castShadow = true;
+      shrinePakDaengGroup.add(col);
+    });
+  });
+
+  // Gold side & rear railings (leaving East +Z front entrance completely open)
+  [-1.18, 1.18].forEach((sx) => {
+    const sideRail = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.14, 0.55, 2.3)),
+      mats.roofGold
+    );
+    sideRail.position.set(sx, 1.18, 0);
+    shrinePakDaengGroup.add(sideRail);
+  });
+  const backRail = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(2.36, 0.95, 0.16)),
+    mats.wallCream
+  );
+  backRail.position.set(0, 1.38, -1.18);
+  backRail.castShadow = true;
+  shrinePakDaengGroup.add(backRail);
+
+  // Ornate altar pedestal & seated Luang Pu Pak Daeng statue facing East (+Z)
+  const pdAltar = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(1.3, 0.42, 1.0)),
+    mats.roofGold
+  );
+  pdAltar.position.set(0, 1.11, -0.35);
+  pdAltar.castShadow = true;
+  shrinePakDaengGroup.add(pdAltar);
+
+  const pdRobeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.6 }));
+  const pdSkinMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.55 }));
+  const pdRedLipMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 }));
+
+  // Seated monk crossed legs + saffron robe torso + head + distinctive red lips
+  const pdBaseLegs = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.76, 0.24, 0.52)),
+    pdRobeMat
+  );
+  pdBaseLegs.position.set(0, 1.44, -0.32);
+  pdBaseLegs.castShadow = true;
+  shrinePakDaengGroup.add(pdBaseLegs);
+
+  const pdTorso = new THREE.Mesh(
+    trackGeo(new THREE.CylinderGeometry(0.22, 0.28, 0.54, 8)),
+    pdRobeMat
+  );
+  pdTorso.position.set(0, 1.82, -0.35);
+  pdTorso.castShadow = true;
+  shrinePakDaengGroup.add(pdTorso);
+
+  const pdHead = new THREE.Mesh(
+    trackGeo(new THREE.SphereGeometry(0.18, 10, 10)),
+    pdSkinMat
+  );
+  pdHead.position.set(0, 2.22, -0.34);
+  pdHead.castShadow = true;
+  shrinePakDaengGroup.add(pdHead);
+
+  const pdLips = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.08, 0.03, 0.04)),
+    pdRedLipMat
+  );
+  pdLips.position.set(0, 2.17, -0.17);
+  shrinePakDaengGroup.add(pdLips);
+
+  // Offering table with floral vases & incense pot in front (+Z)
+  const pdOfferTable = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(1.15, 0.32, 0.42)),
+    mats.woodWarm
+  );
+  pdOfferTable.position.set(0, 1.06, 0.55);
+  pdOfferTable.castShadow = true;
+  shrinePakDaengGroup.add(pdOfferTable);
+
+  [-0.36, 0.36].forEach((vx) => {
+    const vase = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.06, 0.08, 0.22, 6)),
+      mats.roofGold
+    );
+    vase.position.set(vx, 1.33, 0.55);
+    shrinePakDaengGroup.add(vase);
+  });
+
+  // Warm interior lamp
+  const pdLamp = new THREE.Mesh(
+    trackGeo(new THREE.SphereGeometry(0.18, 8, 8)),
+    mats.lampBulbMat
+  );
+  pdLamp.position.set(0, 2.95, 0);
+  shrinePakDaengGroup.add(pdLamp);
+
+  // Thai gable roof oriented East-West (gable pediment facing +Z East) + gold ridge & chofah
+  const pdRoof = createGableRoof(3.3, 3.4, 1.45, 0.45, mats.roofOrange);
+  pdRoof.rotation.y = Math.PI / 2;
+  pdRoof.position.set(0, 3.15, 0);
+  shrinePakDaengGroup.add(pdRoof);
+
+  const pdRidge = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.2, 0.16, 3.85)),
+    mats.roofGold
+  );
+  pdRidge.position.set(0, 4.66, 0);
+  shrinePakDaengGroup.add(pdRidge);
+
+  [-1.92, 1.92].forEach((cz) => {
+    const pdChofah = new THREE.Mesh(
+      trackGeo(new THREE.ConeGeometry(0.16, 0.72, 4)),
+      mats.roofGold
+    );
+    pdChofah.position.set(0, 4.95, cz);
+    pdChofah.rotation.x = cz > 0 ? 0.32 : -0.32;
+    shrinePakDaengGroup.add(pdChofah);
+  });
+
+  // Crisp Thai nameplate sign "หลวงปู่ปากแดง" mounted on front (+Z) eave beam
+  const pdSignCanvas = document.createElement('canvas');
+  pdSignCanvas.width = 512;
+  pdSignCanvas.height = 128;
+  const pdCtx = pdSignCanvas.getContext('2d');
+  if (pdCtx) {
+    pdCtx.fillStyle = '#450a0a';
+    pdCtx.fillRect(0, 0, 512, 128);
+    pdCtx.strokeStyle = '#fbbf24';
+    pdCtx.lineWidth = 10;
+    pdCtx.strokeRect(8, 8, 496, 112);
+
+    pdCtx.fillStyle = '#fde68a';
+    pdCtx.font = 'bold 52px "Prompt", "Kanit", "Sarabun", sans-serif';
+    pdCtx.textAlign = 'center';
+    pdCtx.textBaseline = 'middle';
+    pdCtx.fillText('หอพระหลวงปู่ปากแดง', 256, 66);
+  }
+  const pdSignTex = trackTex(new THREE.CanvasTexture(pdSignCanvas));
+  pdSignTex.colorSpace = THREE.SRGBColorSpace;
+  pdSignTex.anisotropy = 4;
+
+  const pdSignBoard = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(2.35, 0.56, 0.1)),
+    [
+      mats.roofGold,
+      mats.roofGold,
+      mats.roofGold,
+      mats.roofGold,
+      trackMat(new THREE.MeshStandardMaterial({ map: pdSignTex, roughness: 0.45 })),
+      mats.roofGold,
+    ]
+  );
+  pdSignBoard.position.set(0, 3.05, 1.48);
+  pdSignBoard.castShadow = true;
+  shrinePakDaengGroup.add(pdSignBoard);
+
+  // Lush shade trees directly behind the shrine (-Z side, ด้านหลังหอพระติดกับต้นไม้)
+  const pdTrunkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x6f4226, roughness: 0.92 }));
+  const pdLeafMatMain = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x228b22, roughness: 0.85, flatShading: true })
+  );
+  const pdLeafMatAlt = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x2e9e44, roughness: 0.85, flatShading: true })
+  );
+
+  [
+    { x: 0, z: -3.95, scale: 1.42, alt: false },
+    { x: -2.0, z: -5.45, scale: 1.28, alt: true },
+    { x: 2.0, z: -5.25, scale: 1.32, alt: false },
+  ].forEach((tree) => {
+    const tNode = new THREE.Group();
+    tNode.position.set(tree.x, 0, tree.z);
+    tNode.scale.setScalar(tree.scale);
+
+    const trunk = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.18, 0.3, 2.25, 6)),
+      pdTrunkMat
+    );
+    trunk.position.y = 1.12;
+    trunk.castShadow = true;
+    tNode.add(trunk);
+
+    const leafMat = tree.alt ? pdLeafMatAlt : pdLeafMatMain;
+    const crownLow = new THREE.Mesh(trackGeo(new THREE.DodecahedronGeometry(1.48, 0)), leafMat);
+    crownLow.position.y = 2.95;
+    crownLow.castShadow = true;
+    tNode.add(crownLow);
+
+    const crownHigh = new THREE.Mesh(trackGeo(new THREE.DodecahedronGeometry(1.05, 0)), leafMat);
+    crownHigh.position.set(0.18, 4.0, -0.12);
+    crownHigh.castShadow = true;
+    tNode.add(crownHigh);
+
+    shrinePakDaengGroup.add(tNode);
+  });
+
+  // Low decorative bushes nestled directly behind the terrace wall
+  [-1.35, 1.35].forEach((bx) => {
+    const rearBush = new THREE.Mesh(
+      trackGeo(new THREE.DodecahedronGeometry(0.55, 0)),
+      pdLeafMatAlt
+    );
+    rearBush.position.set(bx, 0.38, -2.85);
+    rearBush.castShadow = true;
+    shrinePakDaengGroup.add(rearBush);
+  });
+
+  campusGroup.add(shrinePakDaengGroup);
+  tagClickable(shrinePakDaengGroup, 'shrine_pakdaeng', clickables);
+
   // White translucent architectural glass-block material & helper (บล็อคแก้วโปร่งใสสีขาว)
   const gbCanvas = document.createElement('canvas');
   gbCanvas.width = 128;
@@ -2503,6 +2764,99 @@ export function buildCampusScene(
   campusGroup.add(bballGroup);
   tagClickable(bballGroup, 'basketball', clickables);
 
+  // Shared procedural bright galvanized transparent wire-mesh grating (ตาข่ายโปร่งใสมองทะลุได้)
+  const wsMeshCanvas = document.createElement('canvas');
+  wsMeshCanvas.width = 256;
+  wsMeshCanvas.height = 256;
+  const wsCtx = wsMeshCanvas.getContext('2d');
+  if (wsCtx) {
+    wsCtx.fillStyle = '#000000';
+    wsCtx.fillRect(0, 0, 256, 256);
+
+    wsCtx.strokeStyle = '#ffffff';
+    wsCtx.lineWidth = 6;
+    wsCtx.lineCap = 'square';
+    for (let offset = -256; offset <= 512; offset += 64) {
+      wsCtx.beginPath();
+      wsCtx.moveTo(offset, 0);
+      wsCtx.lineTo(offset + 256, 256);
+      wsCtx.stroke();
+
+      wsCtx.beginPath();
+      wsCtx.moveTo(offset, 256);
+      wsCtx.lineTo(offset + 256, 0);
+      wsCtx.stroke();
+    }
+  }
+  const wsWireAlphaTex = trackTex(new THREE.CanvasTexture(wsMeshCanvas));
+  wsWireAlphaTex.wrapS = THREE.RepeatWrapping;
+  wsWireAlphaTex.wrapT = THREE.RepeatWrapping;
+  wsWireAlphaTex.anisotropy = 4;
+
+  const wsWireMeshMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      alphaMap: wsWireAlphaTex,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      roughness: 0.42,
+      metalness: 0.15,
+    })
+  );
+
+  const wsMeshFrameMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      roughness: 0.5,
+      metalness: 0.25,
+    })
+  );
+
+  const createFramedWirePanel = (panelWidth: number, panelHeight: number, centerMullions = 1) => {
+    const panelGroup = new THREE.Group();
+
+    const meshGeo = trackGeo(new THREE.PlaneGeometry(panelWidth, panelHeight));
+    const uvAttr = meshGeo.attributes.uv;
+    const repeatU = panelWidth * 0.95;
+    const repeatV = panelHeight * 0.95;
+    for (let i = 0; i < uvAttr.count; i++) {
+      uvAttr.setXY(i, uvAttr.getX(i) * repeatU, uvAttr.getY(i) * repeatV);
+    }
+    uvAttr.needsUpdate = true;
+
+    const meshScreen = new THREE.Mesh(meshGeo, wsWireMeshMat);
+    meshScreen.renderOrder = 2;
+    panelGroup.add(meshScreen);
+
+    [-panelHeight / 2 + 0.03, 0, panelHeight / 2 - 0.03].forEach((ry) => {
+      const hBar = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(panelWidth, 0.055, 0.055)),
+        wsMeshFrameMat
+      );
+      hBar.position.y = ry;
+      hBar.castShadow = true;
+      panelGroup.add(hBar);
+    });
+
+    const postPositions: number[] = [-panelWidth / 2 + 0.03, panelWidth / 2 - 0.03];
+    for (let m = 1; m <= centerMullions; m++) {
+      postPositions.push(-panelWidth / 2 + (panelWidth * m) / (centerMullions + 1));
+    }
+    postPositions.forEach((rx) => {
+      const vBar = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(0.055, panelHeight, 0.055)),
+        wsMeshFrameMat
+      );
+      vBar.position.x = rx;
+      vBar.castShadow = true;
+      panelGroup.add(vBar);
+    });
+
+    return panelGroup;
+  };
+
   // อาคารหลวงปู่ (Luang Pu Hall - aligned directly after Canteen at x = 43.0, extended west to first car-parking post z = -38.2)
   const luangPuGroup = new THREE.Group();
   luangPuGroup.position.set(43.0, 0, -31.05);
@@ -2635,6 +2989,178 @@ export function buildCampusScene(
 
   campusGroup.add(canteenGroup);
   tagClickable(canteenGroup, 'canteen', clickables);
+
+  // กันสาดข้างโรงอาหารยาวไปทางทิศตะวันตกสิ้นสุดระดับอาคารหลวงปู่ กว้างจรดกำแพงรั้ว (+X = 52.34) ด้านข้างโปร่งใสเป็นตาข่าย
+  const sideAwningGroup = new THREE.Group();
+  sideAwningGroup.position.set(49.07, 0, -25.4); // X: 45.8 .. 52.34, Z: -38.2 .. -12.6 (25.6m)
+
+  // Concrete floor under the covered side awning
+  const sideAwningFloor = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(6.14, 0.08, 25.6)),
+    mats.concrete
+  );
+  sideAwningFloor.position.set(0.25, 0.04, 0);
+  sideAwningFloor.receiveShadow = true;
+  sideAwningGroup.add(sideAwningFloor);
+
+  // Sloped white/light-silver awning canopy roof from building side (x=-3.37, y=3.55) down to perimeter fence (x=+3.37, y=3.05)
+  const sideAwningRoofMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.4,
+      metalness: 0.14,
+    })
+  );
+  const sideAwningRoof = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(6.76, 0.1, 25.8)),
+    sideAwningRoofMat
+  );
+  sideAwningRoof.position.set(0, 3.3, 0);
+  sideAwningRoof.rotation.z = -Math.atan2(0.5, 6.76);
+  sideAwningRoof.castShadow = true;
+  sideAwningRoof.receiveShadow = true;
+  sideAwningGroup.add(sideAwningRoof);
+
+  // Longitudinal steel purlins along roof span
+  [-2.6, -1.0, 0.6, 2.2, 3.05].forEach((px) => {
+    const slopeY = 3.3 - px * (0.5 / 6.76) - 0.07;
+    const purlin = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.08, 0.08, 25.6)),
+      wsMeshFrameMat
+    );
+    purlin.position.set(px, slopeY, 0);
+    purlin.castShadow = true;
+    sideAwningGroup.add(purlin);
+  });
+
+  // Structural steel posts & sloped rafters every ~4.27m along Z
+  const bayEdgesZ = [-12.8, -8.53, -4.27, 0, 4.27, 8.53, 12.8];
+  bayEdgesZ.forEach((bz, idx) => {
+    // Fence-side steel columns (just inside perimeter fence wall)
+    const outerCol = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.11, 3.02, 0.11)),
+      wsMeshFrameMat
+    );
+    outerCol.position.set(3.05, 1.54, bz);
+    outerCol.castShadow = true;
+    sideAwningGroup.add(outerCol);
+
+    // Building-side steel columns at ends and gap between Canteen and Luang Pu Hall
+    if (idx === 0 || idx === 3 || idx === bayEdgesZ.length - 1) {
+      const innerCol = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(0.11, 3.46, 0.11)),
+        wsMeshFrameMat
+      );
+      innerCol.position.set(-2.85, 1.76, bz);
+      innerCol.castShadow = true;
+      sideAwningGroup.add(innerCol);
+    }
+
+    // Sloped steel rafter under canopy
+    const rafter = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(6.35, 0.1, 0.1)),
+      wsMeshFrameMat
+    );
+    rafter.position.set(0.05, 3.22, bz);
+    rafter.rotation.z = -Math.atan2(0.5, 6.76);
+    rafter.castShadow = true;
+    sideAwningGroup.add(rafter);
+  });
+
+  // Outer perimeter side (+X, above the 1.52m fence wall up to y = 3.02m): 6 bays of transparent wire mesh
+  for (let b = 0; b < bayEdgesZ.length - 1; b++) {
+    const zCenter = (bayEdgesZ[b] + bayEdgesZ[b + 1]) / 2;
+    const bayLen = bayEdgesZ[b + 1] - bayEdgesZ[b] - 0.12;
+    const outerMeshPanel = createFramedWirePanel(bayLen, 1.48, 1);
+    outerMeshPanel.rotation.y = Math.PI / 2;
+    outerMeshPanel.position.set(3.05, 2.26, zCenter);
+    sideAwningGroup.add(outerMeshPanel);
+  }
+
+  // Helper for triangular transparent wire-mesh gable infill filling slope gap (y = 3.02 up to roof)
+  const createSlopedInfillMesh = (spanX: number, riseY: number) => {
+    const triShape = new THREE.Shape();
+    triShape.moveTo(-spanX / 2, 0);
+    triShape.lineTo(spanX / 2, 0);
+    triShape.lineTo(-spanX / 2, riseY);
+    triShape.closePath();
+
+    const triGeo = trackGeo(new THREE.ShapeGeometry(triShape));
+    const pos = triGeo.attributes.position;
+    const uv = triGeo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      uv.setXY(i, (pos.getX(i) + spanX / 2) * 0.95, pos.getY(i) * 0.95);
+    }
+    uv.needsUpdate = true;
+
+    const triMesh = new THREE.Mesh(triGeo, wsWireMeshMat);
+    triMesh.renderOrder = 2;
+    return triMesh;
+  };
+
+  // West end (-Z, aligned with West wall of Luang Pu Hall z = -38.2): full transparent wire-mesh enclosure
+  [-1.39, 1.57].forEach((ex) => {
+    const westMeshPanel = createFramedWirePanel(2.9, 2.94, 1);
+    westMeshPanel.position.set(ex, 1.55, -12.8);
+    sideAwningGroup.add(westMeshPanel);
+  });
+  const westTopMesh = createSlopedInfillMesh(5.9, 0.44);
+  westTopMesh.position.set(0.1, 3.02, -12.8);
+  sideAwningGroup.add(westTopMesh);
+
+  // East end (+Z, aligned with East edge of Canteen z = -12.6): fixed transparent wire-mesh + double mesh gate
+  const eastOuterMeshPanel = createFramedWirePanel(2.9, 2.94, 1);
+  eastOuterMeshPanel.position.set(1.57, 1.55, 12.8);
+  sideAwningGroup.add(eastOuterMeshPanel);
+
+  [-2.12, -0.66].forEach((gx) => {
+    const eastGateLeaf = createFramedWirePanel(1.42, 2.94, 0);
+    eastGateLeaf.position.set(gx, 1.55, 12.8);
+    sideAwningGroup.add(eastGateLeaf);
+  });
+  const eastGateLatch = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.16, 0.14, 0.1)),
+    mats.trimBlue
+  );
+  eastGateLatch.position.set(-1.39, 1.18, 12.84);
+  sideAwningGroup.add(eastGateLatch);
+
+  const eastTopMesh = createSlopedInfillMesh(5.9, 0.44);
+  eastTopMesh.position.set(0.1, 3.02, 12.8);
+  sideAwningGroup.add(eastTopMesh);
+
+  // Warm ceiling lamps & prep/seating benches visible inside through the transparent wire-mesh sides
+  [-9.0, -3.0, 3.0, 9.0].forEach((lz) => {
+    const bulb = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.18, 8, 8)),
+      mats.lampBulbMat
+    );
+    bulb.position.set(0.2, 3.02, lz);
+    sideAwningGroup.add(bulb);
+  });
+
+  [-7.5, 0, 7.5].forEach((bz) => {
+    const sideBench = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(1.0, 0.12, 3.4)),
+      mats.woodWarm
+    );
+    sideBench.position.set(1.65, 0.56, bz);
+    sideBench.castShadow = true;
+    sideAwningGroup.add(sideBench);
+
+    [-1.2, 1.2].forEach((lz) => {
+      const benchLeg = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(0.82, 0.44, 0.2)),
+        mats.concrete
+      );
+      benchLeg.position.set(1.65, 0.28, bz + lz);
+      benchLeg.castShadow = true;
+      sideAwningGroup.add(benchLeg);
+    });
+  });
+
+  campusGroup.add(sideAwningGroup);
+  tagClickable(sideAwningGroup, 'canteen', clickables);
 
   // ห้องน้ำชาย (Male Restrooms - between Canteen and Co-op at x = 43.0, z = -8.4)
   const restroomMaleGroup = new THREE.Group();
@@ -3294,104 +3820,7 @@ export function buildCampusScene(
     workshopGroup.add(crossBeam);
   });
 
-  // Procedural bright galvanized wire-mesh grating (ลูกกรงตาข่ายโปร่งใส) enclosing all 4 perimeter sides
-  const wsMeshCanvas = document.createElement('canvas');
-  wsMeshCanvas.width = 256;
-  wsMeshCanvas.height = 256;
-  const wsCtx = wsMeshCanvas.getContext('2d');
-  if (wsCtx) {
-    // Black background in alphaMap = 100% transparent openings
-    wsCtx.fillStyle = '#000000';
-    wsCtx.fillRect(0, 0, 256, 256);
-
-    // Crisp white criss-cross diamond wire strands = visible mesh lines (~20% coverage, 80% open)
-    wsCtx.strokeStyle = '#ffffff';
-    wsCtx.lineWidth = 6;
-    wsCtx.lineCap = 'square';
-    for (let offset = -256; offset <= 512; offset += 64) {
-      wsCtx.beginPath();
-      wsCtx.moveTo(offset, 0);
-      wsCtx.lineTo(offset + 256, 256);
-      wsCtx.stroke();
-
-      wsCtx.beginPath();
-      wsCtx.moveTo(offset, 256);
-      wsCtx.lineTo(offset + 256, 0);
-      wsCtx.stroke();
-    }
-  }
-  const wsWireAlphaTex = trackTex(new THREE.CanvasTexture(wsMeshCanvas));
-  wsWireAlphaTex.wrapS = THREE.RepeatWrapping;
-  wsWireAlphaTex.wrapT = THREE.RepeatWrapping;
-  wsWireAlphaTex.anisotropy = 4;
-
-  const wsWireMeshMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      alphaMap: wsWireAlphaTex,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      roughness: 0.42,
-      metalness: 0.15,
-    })
-  );
-
-  const wsMeshFrameMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0x64748b,
-      roughness: 0.5,
-      metalness: 0.25,
-    })
-  );
-
-  const createFramedWirePanel = (panelWidth: number, panelHeight: number, centerMullions = 1) => {
-    const panelGroup = new THREE.Group();
-
-    const meshGeo = trackGeo(new THREE.PlaneGeometry(panelWidth, panelHeight));
-    const uvAttr = meshGeo.attributes.uv;
-    const repeatU = panelWidth * 0.95;
-    const repeatV = panelHeight * 0.95;
-    for (let i = 0; i < uvAttr.count; i++) {
-      uvAttr.setXY(i, uvAttr.getX(i) * repeatU, uvAttr.getY(i) * repeatV);
-    }
-    uvAttr.needsUpdate = true;
-
-    const meshScreen = new THREE.Mesh(meshGeo, wsWireMeshMat);
-    meshScreen.renderOrder = 2;
-    panelGroup.add(meshScreen);
-
-    // Top, bottom, and mid horizontal galvanized steel framing rails
-    [-panelHeight / 2 + 0.03, 0, panelHeight / 2 - 0.03].forEach((ry) => {
-      const hBar = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(panelWidth, 0.055, 0.055)),
-        wsMeshFrameMat
-      );
-      hBar.position.y = ry;
-      hBar.castShadow = true;
-      panelGroup.add(hBar);
-    });
-
-    // Left, right, and intermediate vertical steel mullions
-    const postPositions: number[] = [-panelWidth / 2 + 0.03, panelWidth / 2 - 0.03];
-    for (let m = 1; m <= centerMullions; m++) {
-      postPositions.push(-panelWidth / 2 + (panelWidth * m) / (centerMullions + 1));
-    }
-    postPositions.forEach((rx) => {
-      const vBar = new THREE.Mesh(
-        trackGeo(new THREE.BoxGeometry(0.055, panelHeight, 0.055)),
-        wsMeshFrameMat
-      );
-      vBar.position.x = rx;
-      vBar.castShadow = true;
-      panelGroup.add(vBar);
-    });
-
-    return panelGroup;
-  };
-
-  // Left (-X) & Right (+X) full-height perimeter wire-mesh enclosure panels
+  // Left (-X) & Right (+X) full-height perimeter wire-mesh enclosure panels (shared transparent wire mesh)
   [-4.45, 4.45].forEach((sx) => {
     const sidePanel = createFramedWirePanel(5.52, 3.15, 2);
     sidePanel.rotation.y = Math.PI / 2;
@@ -3531,7 +3960,6 @@ export function buildCampusScene(
     [-24, -50.6, 1.3, false],
     [8, -50.2, 1.25, false],
     // Right perimeter trees (cleanly along x = 50.2 outside buildings)
-    [50.2, -26, 1.25, false],
     [50.2, 8, 1.25, false],
     // Plaza & football-field-edge accent trees (moved flush along the grass strip beside the football field)
     [1.1, 13, 1.1, true],
