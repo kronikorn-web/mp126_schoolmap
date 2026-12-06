@@ -2528,17 +2528,25 @@ export function buildCampusScene(
   pdSignTex.anisotropy = 4;
 
   const pdSignBoard = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(2.35, 0.56, 0.1)),
+    trackGeo(new THREE.BoxGeometry(2.65, 0.62, 0.12)),
     [
       mats.roofGold,
       mats.roofGold,
       mats.roofGold,
       mats.roofGold,
-      trackMat(new THREE.MeshStandardMaterial({ map: pdSignTex, roughness: 0.45 })),
+      trackMat(
+        new THREE.MeshStandardMaterial({
+          map: pdSignTex,
+          emissiveMap: pdSignTex,
+          emissive: new THREE.Color(0xffffff),
+          emissiveIntensity: 0.28,
+          roughness: 0.42,
+        })
+      ),
       mats.roofGold,
     ]
   );
-  pdSignBoard.position.set(0, 3.05, 1.48);
+  pdSignBoard.position.set(0, 3.12, 2.08);
   pdSignBoard.castShadow = true;
   shrinePakDaengGroup.add(pdSignBoard);
 
@@ -3678,9 +3686,10 @@ export function buildCampusScene(
   campusGroup.add(restroomRowGroup);
   tagClickable(restroomRowGroup, 'restrooms_f', clickables);
 
-  // หอพระ (ขยับมาแทนที่ต้นไม้ข้างอาคาร 4 ชั้น ใกล้ประตูทางเข้า x = 22.5, z = 23.8)
+  // หอพระเทศประสิทธิ์ (ขยับมาแทนที่ต้นไม้ข้างอาคาร 4 ชั้น ใกล้ประตูทางเข้า x = 22.5, z = 23.8 หันหน้าไปทางทิศใต้ -X)
   const shrineGroup = new THREE.Group();
   shrineGroup.position.set(22.5, 0, 23.8);
+  shrineGroup.rotation.y = -Math.PI / 2; // +Z local front & nameplate face -X (South, toward entrance plaza)
 
   const shPad = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(4.4, 0.35, 4.4)),
@@ -3725,6 +3734,7 @@ export function buildCampusScene(
   shrineGroup.add(shrineGlow);
 
   const shRoof = createGableRoof(3.0, 3.0, 1.4, 0.45, mats.roofOrange);
+  shRoof.rotation.y = Math.PI / 2; // Open gable pediment faces +Z entrance gate so front nameplate is unobstructed
   shRoof.position.set(0, 3.0, 0);
   shrineGroup.add(shRoof);
 
@@ -3734,6 +3744,51 @@ export function buildCampusScene(
   );
   shSpire.position.set(0, 4.65, 0);
   shrineGroup.add(shSpire);
+
+  // Thai nameplate sign "หอพระเทศประสิทธิ์" mounted prominently at front (+Z) gable facing entrance gate
+  const shSignCanvas = document.createElement('canvas');
+  shSignCanvas.width = 512;
+  shSignCanvas.height = 128;
+  const shCtx = shSignCanvas.getContext('2d');
+  if (shCtx) {
+    shCtx.fillStyle = '#450a0a';
+    shCtx.fillRect(0, 0, 512, 128);
+    shCtx.strokeStyle = '#fbbf24';
+    shCtx.lineWidth = 10;
+    shCtx.strokeRect(8, 8, 496, 112);
+
+    shCtx.fillStyle = '#fef08a';
+    shCtx.font = 'bold 52px "Prompt", "Kanit", "Sarabun", sans-serif';
+    shCtx.textAlign = 'center';
+    shCtx.textBaseline = 'middle';
+    shCtx.fillText('หอพระเทศประสิทธิ์', 256, 66);
+  }
+  const shSignTex = trackTex(new THREE.CanvasTexture(shSignCanvas));
+  shSignTex.colorSpace = THREE.SRGBColorSpace;
+  shSignTex.anisotropy = 4;
+
+  const shSignBoard = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(2.7, 0.66, 0.12)),
+    [
+      mats.roofGold,
+      mats.roofGold,
+      mats.roofGold,
+      mats.roofGold,
+      trackMat(
+        new THREE.MeshStandardMaterial({
+          map: shSignTex,
+          emissiveMap: shSignTex,
+          emissive: new THREE.Color(0xffffff),
+          emissiveIntensity: 0.3,
+          roughness: 0.42,
+        })
+      ),
+      mats.roofGold,
+    ]
+  );
+  shSignBoard.position.set(0, 3.05, 1.93);
+  shSignBoard.castShadow = true;
+  shrineGroup.add(shSignBoard);
 
   campusGroup.add(shrineGroup);
   tagClickable(shrineGroup, 'shrine', clickables);
@@ -4248,6 +4303,7 @@ export function buildCampusScene(
     [-40, -50.6, 1.3, false],
     [-24, -50.6, 1.3, false],
     [8, -50.2, 1.25, false],
+    [39.8, -41.2, 1.2, false], // Between car parking shelter (x<=36.5) and water tank (x>=43.1)
     // Right perimeter trees (cleanly along x = 50.2 outside buildings)
     [50.2, 8, 1.25, false],
     // Plaza & football-field-edge accent trees (outside running track between curb x=2.85 and road x=6.85)
