@@ -1975,6 +1975,51 @@ export function buildCampusScene(
     openGroundFloor: true,
   });
   tripitchaya.position.set(-14, 0, -29.2);
+
+  // ใต้ถุนโล่งอาคาร 3 ชั้น ช่องแรกทางด้านทิศเหนือ (Bay 5): ชุดม้าหินอ่อนวางเรียงแนวขวางไปทางทิศตะวันตก (-Z)
+  const tpBayW = 27 / 8; // 3.375m per bay (8 bays total; bays 6-7 right/north classrooms, bay 5 = first open bay from north)
+  const tpFirstOpenBayX = -27 / 2 + 5.5 * tpBayW; // +5.0625m local X
+  const tpMarbleTableTopGeo = trackGeo(new THREE.BoxGeometry(2.05, 0.08, 0.74));
+  const tpMarbleTableLegGeo = trackGeo(new THREE.BoxGeometry(0.22, 0.66, 0.52));
+  const tpMarbleSeatTopGeo = trackGeo(new THREE.BoxGeometry(1.96, 0.07, 0.34));
+  const tpMarbleSeatLegGeo = trackGeo(new THREE.BoxGeometry(0.18, 0.38, 0.26));
+
+  [1.55, -0.55, -2.65].forEach((mz) => {
+    const setGroup = new THREE.Group();
+    setGroup.position.set(tpFirstOpenBayX, 0.45, mz);
+
+    const tableTop = new THREE.Mesh(tpMarbleTableTopGeo, marbleTopMat);
+    tableTop.position.y = 0.7;
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    setGroup.add(tableTop);
+
+    [-0.68, 0.68].forEach((lx) => {
+      const tLeg = new THREE.Mesh(tpMarbleTableLegGeo, marbleLegMat);
+      tLeg.position.set(lx, 0.33, 0);
+      tLeg.castShadow = true;
+      setGroup.add(tLeg);
+    });
+
+    [-0.62, 0.62].forEach((sz) => {
+      const seatTop = new THREE.Mesh(tpMarbleSeatTopGeo, marbleTopMat);
+      seatTop.position.set(0, 0.415, sz);
+      seatTop.castShadow = true;
+      seatTop.receiveShadow = true;
+      setGroup.add(seatTop);
+
+      [-0.64, 0.64].forEach((lx) => {
+        const sLeg = new THREE.Mesh(tpMarbleSeatLegGeo, marbleLegMat);
+        sLeg.position.set(lx, 0.19, sz);
+        sLeg.castShadow = true;
+        setGroup.add(sLeg);
+      });
+    });
+
+    tripitchaya.add(setGroup);
+    tagClickable(setGroup, 'tripitchaya', clickables);
+  });
+
   campusGroup.add(tripitchaya);
 
   // อาคารทวาวิทย์ 2 ชั้น (ขยับไปทางทิศตะวันตกในแนวเดียวกับอาคาร 3 ชั้น)
@@ -4306,10 +4351,10 @@ export function buildCampusScene(
     [39.8, -41.2, 1.2, false], // Between car parking shelter (x<=36.5) and water tank (x>=43.1)
     // Right perimeter trees (cleanly along x = 50.2 outside buildings)
     [50.2, 8, 1.25, false],
-    // Plaza & football-field-edge accent trees (outside running track between curb x=2.85 and road x=6.85)
-    [5.0, 13, 1.1, true],
-    [5.0, -5, 1.2, false],
-    [17.5, -11.9, 1.0, true],
+    // Football-field-edge accent trees aligned tightly along the South edge beside the running track curb (x = 2.75)
+    [4.0, 13, 1.1, true],
+    [4.0, 4, 1.0, true],
+    [3.9, -5, 1.2, false],
     [-36, -15, 1.05, false],
   ];
 
