@@ -1523,9 +1523,9 @@ export function buildCampusScene(
   // =========================================================================
   // 4. LEFT ZONE: FOOTBALL FIELD, CEREMONIAL PAVILION, TRIPITCHAYA (3F), THAWAWIT (2F)
   // =========================================================================
-  // Football Field (สนามฟุตบอล)
+  // Football Field (สนามฟุตบอล) centered in the green grass zone (x = -49.0 .. +2.5 -> midpoint -23.25)
   const footballGroup = new THREE.Group();
-  footballGroup.position.set(-19, 0, 7);
+  footballGroup.position.set(-23.25, 0, 7);
 
   // 4-Lane Athletics Running Track (ลู่วิ่งสีเขียวเข้มรอบสนามฟุตบอล) & Curved Football Pitch
   const makeRoundedRectPath = (hw: number, hd: number, r: number, clockwise = false) => {
@@ -1748,7 +1748,7 @@ export function buildCampusScene(
   // 7-Flagpole Sports Plaza (ลานเสาธงกีฬา 7 ต้น) aligned on the exact same row (world z = 24.95)
   // Center: Thai National Flag; Left 3: Pink, Red, Green; Right 3: Orange, Sky Blue, Purple
   const sportsFlagsGroup = new THREE.Group();
-  sportsFlagsGroup.position.set(-19, 0, 24.95);
+  sportsFlagsGroup.position.set(-23.25, 0, 24.95);
 
   const sportsApron = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(9.6, 0.14, 2.4)),
@@ -4334,27 +4334,27 @@ export function buildCampusScene(
   // 6. PERIMETER TREES (InstancedMesh for crisp 60fps + Flame Tree accents!)
   // =========================================================================
   const treeCoords: [number, number, number, boolean][] = [
-    // Front fence trees along main road (widely spaced for an open view)
-    [-40, 25.5, 1.25, false],
+    // Front fence trees along main road (widely spaced for an open view, clear of bleachers)
+    [-45.8, 25.2, 1.25, false],
     [44, 25.2, 1.25, false],
     // Outside road trees
     [-36, 43.5, 1.35, false],
     [38, 43.5, 1.35, false],
     // Left perimeter trees
-    [-46.5, 14, 1.3, false],
-    [-46.5, -6, 1.25, false],
+    [-46.8, 14, 1.3, false],
+    [-46.8, -6, 1.25, false],
     [-47.0, -35, 1.3, false],
     // Back perimeter trees
     [-40, -50.6, 1.3, false],
     [-24, -50.6, 1.3, false],
     [8, -50.2, 1.25, false],
-    [39.8, -41.2, 1.2, false], // Between car parking shelter (x<=36.5) and water tank (x>=43.1)
+    [39.8, -43.2, 1.2, false], // Between car parking shelter (x<=36.5) and water tank (x>=43.1), aligned with garage west edge (z=-43.2)
     // Right perimeter trees (cleanly along x = 50.2 outside buildings)
     [50.2, 8, 1.25, false],
-    // Football-field-edge accent trees aligned tightly along the South edge beside the running track curb (x = 2.75)
-    [4.0, 13, 1.1, true],
-    [4.0, 4, 1.0, true],
-    [3.9, -5, 1.2, false],
+    // 3 Accent trees moved south to the green grass field edge (just inside plaza/grass border at x = 2.5)
+    [1.85, 13, 1.1, true],
+    [1.85, 4, 1.0, true],
+    [1.85, -5, 1.2, false],
     [-36, -15, 1.05, false],
   ];
 
