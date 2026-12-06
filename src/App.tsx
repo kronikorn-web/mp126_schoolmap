@@ -12,6 +12,8 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -23,6 +25,8 @@ import {
 import { SchoolMapEngine } from './scene/SchoolMapEngine';
 
 const ZONE_ORDER: CampusZone[] = ['front', 'center', 'left', 'right'];
+const MARCH_AUDIO_SRC = '/assets/aistudio/Marsh_music-Banngon__1__996f57b8.mp3';
+const MARCH_DEFAULT_VOLUME = 0.1;
 
 function formatThaiTime(hours: number): string {
   const normalized = ((hours % 24) + 24) % 24;
@@ -54,6 +58,9 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerWidth >= 768 : true
   );
   const [webglError, setWebglError] = useState<boolean>(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const musicEnabledRef = useRef<boolean>(true);
+  const [isMusicPlaying, setIsMusicPlaying] = useState<boolean>(false);
 
   const isNightUI = timeOfDay >= 18.2 || timeOfDay < 5.5;
 
@@ -94,6 +101,87 @@ export default function App() {
   useEffect(() => {
     engineRef.current?.setLabelsVisible(labelsVisible);
   }, [labelsVisible]);
+
+  // Background march music (looping at 70% volume)
+  useEffect(() => {
+    const audio = new Audio(MARCH_AUDIO_SRC);
+    audio.loop = true;
+    audio.volume = MARCH_DEFAULT_VOLUME;
+    audio.preload = 'auto';
+    audioRef.current = audio;
+
+    let unlocked = false;
+    const removeUnlockListeners = () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+
+    const handlePlay = () => {
+      unlocked = true;
+      removeUnlockListeners();
+      setIsMusicPlaying(true);
+    };
+    const handlePause = () => setIsMusicPlaying(false);
+    audio.addEventListener('play', handlePlay);
+    audio.addEventListener('pause', handlePause);
+
+    const tryPlay = () => {
+      if (!musicEnabledRef.current) return;
+      audio.volume = MARCH_DEFAULT_VOLUME;
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            unlocked = true;
+            removeUnlockListeners();
+          })
+          .catch(() => {
+            // Browser blocked unmuted autoplay; wait for first user gesture
+          });
+      }
+    };
+
+    const unlockAudio = (event: Event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[data-music-toggle="true"]')
+      ) {
+        return;
+      }
+      if (unlocked || !musicEnabledRef.current) {
+        removeUnlockListeners();
+        return;
+      }
+      tryPlay();
+    };
+
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
+    tryPlay();
+
+    return () => {
+      removeUnlockListeners();
+      audio.removeEventListener('play', handlePlay);
+      audio.removeEventListener('pause', handlePause);
+      audio.pause();
+      audio.src = '';
+      audioRef.current = null;
+    };
+  }, []);
+
+  const handleToggleMusic = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (!audio.paused) {
+      musicEnabledRef.current = false;
+      audio.pause();
+    } else {
+      musicEnabledRef.current = true;
+      audio.volume = MARCH_DEFAULT_VOLUME;
+      audio.play().catch(() => {});
+    }
+  }, []);
 
   const handleSelectLocation = useCallback((loc: CampusLocation) => {
     setSelectedId(loc.id);
@@ -249,14 +337,41 @@ export default function App() {
           </button>
         </div>
 
-        {/* Mobile Overview Button */}
-        <button
-          onClick={handleResetOverview}
-          className={`pointer-events-auto sm:hidden p-2.5 rounded-xl transition-colors ${panelSurface}`}
-          aria-label="ภาพรวมโรงเรียน"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
+        {/* Top-Right Controls: Background March Music & Mobile Overview */}
+        <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+          <button
+            data-music-toggle="true"
+            onClick={handleToggleMusic}
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${panelSurface}`}
+            aria-label={
+              isMusicPlaying
+                ? 'ปิดเสียงเพลงมาร์ชโรงเรียน'
+                : 'เปิดเสียงเพลงมาร์ชโรงเรียน'
+            }
+            title={
+              isMusicPlaying
+                ? 'คลิกเพื่อปิดเพลงมาร์ชโรงเรียน'
+                : 'คลิกเพื่อเปิดเพลงมาร์ชโรงเรียน'
+            }
+          >
+            {isMusicPlaying ? (
+              <Volume2 className="w-4 h-4 text-orange-500 shrink-0" />
+            ) : (
+              <VolumeX className={`w-4 h-4 shrink-0 ${mutedText}`} />
+            )}
+            <span className="hidden sm:inline whitespace-nowrap">
+              {isMusicPlaying ? 'เพลงมาร์ช' : 'เปิดเพลงมาร์ช'}
+            </span>
+          </button>
+
+          <button
+            onClick={handleResetOverview}
+            className={`sm:hidden p-2.5 rounded-xl transition-colors ${panelSurface}`}
+            aria-label="ภาพรวมโรงเรียน"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        </div>
       </header>
 
       {/* Left Menu: Select Building / Zone (เมนูด้านซ้าย) */}
