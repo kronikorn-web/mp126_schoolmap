@@ -2882,8 +2882,8 @@ export function buildCampusScene(
   buildWalkwaySpan(-0.5, -25.0, 31.8, -25.0, 2.0);
   // Walkway 2: หักมุมฉากที่หลังสนามบาสเก็ตบอล ตรงไปด้านหลังอาคาร 4 ชั้น ถึงช่วงห้องเรียนที่ 2 (z = -5.1)
   buildWalkwaySpan(30.8, -24.0, 30.8, -4.1, 2.0);
-  // Walkway 3: แยกเข้าตรงกลางโรงอาหารแบบโล่ง (z = -17.5)
-  buildWalkwaySpan(31.8, -17.5, 40.0, -17.5, 2.0);
+  // Walkway 3: แยกเข้าตรงกลางโรงอาหารแบบโล่ง (z = -17.5, เชื่อมถึงขอบทิศใต้โรงอาหาร x = 37.6)
+  buildWalkwaySpan(31.8, -17.5, 37.6, -17.5, 2.0);
   // Walkway 4: หักมุมฉากที่ห้องที่ 2 (z = -5.1) ตรงเข้าไปยังด้านหลังอาคารเรียน 4 ชั้น
   buildWalkwaySpan(29.8, -5.1, 28.0, -5.1, 2.0);
 
@@ -3035,12 +3035,12 @@ export function buildCampusScene(
     return panelGroup;
   };
 
-  // อาคารหลวงปู่ (Luang Pu Hall - aligned directly after Canteen at x = 43.0, extended west to first car-parking post z = -38.2)
+  // อาคารหลวงปู่ (Luang Pu Hall - ขยายกว้างไปทางทิศใต้ -X ถึงกึ่งกลางถนน x = 37.6, ขอบเหนือ +X คงที่ x = 45.8, ยาว z: -38.2 .. -23.9)
   const luangPuGroup = new THREE.Group();
-  luangPuGroup.position.set(43.0, 0, -31.05);
+  luangPuGroup.position.set(41.7, 0, -31.05);
 
   const lpBase = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(6.4, 0.45, 15.1)),
+    trackGeo(new THREE.BoxGeometry(9.0, 0.45, 15.1)),
     mats.concrete
   );
   lpBase.position.y = 0.22;
@@ -3048,7 +3048,7 @@ export function buildCampusScene(
   luangPuGroup.add(lpBase);
 
   const lpBody = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(5.6, 3.8, 14.3)),
+    trackGeo(new THREE.BoxGeometry(8.2, 3.8, 14.3)),
     mats.wallCream
   );
   lpBody.position.y = 0.45 + 1.9;
@@ -3058,7 +3058,7 @@ export function buildCampusScene(
 
   [-5.0, -2.5, 0, 2.5, 5.0].forEach((wz) => {
     const win = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(5.75, 1.35, 1.5)),
+      trackGeo(new THREE.BoxGeometry(8.35, 1.35, 1.5)),
       mats.windowGlowMat
     );
     win.position.set(0, 2.45, wz);
@@ -3068,20 +3068,20 @@ export function buildCampusScene(
   campusGroup.add(luangPuGroup);
   tagClickable(luangPuGroup, 'luangpu', clickables);
 
-  // โรงอาหารแบบโล่ง (Open-Air Canteen Pavilion - aligned at x = 43.0, open on all 4 sides, sharing unified roof with อาคารหลวงปู่)
+  // โรงอาหารแบบโล่ง (Open-Air Canteen Pavilion - ขยายกว้างไปทางทิศใต้ -X ถึงกึ่งกลางถนน x = 37.6, ขอบเสาเหนือคงที่ x = 46.0)
   const canteenGroup = new THREE.Group();
-  canteenGroup.position.set(43.0, 0, -17.5);
+  canteenGroup.position.set(41.8, 0, -17.5);
 
   const ctFloor = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(7.0, 0.35, 9.8)),
+    trackGeo(new THREE.BoxGeometry(9.3, 0.35, 9.8)),
     mats.concrete
   );
   ctFloor.position.y = 0.18;
   ctFloor.receiveShadow = true;
   canteenGroup.add(ctFloor);
 
-  // Open structural columns around all four corners & sides reaching unified roofline (y = 4.25)
-  [-3.0, 3.0].forEach((px) => {
+  // Open structural columns around all four corners & sides reaching unified roofline (x: 37.6 .. 46.0, y = 4.25)
+  [-4.2, 4.2].forEach((px) => {
     [-4.1, -1.4, 1.4, 4.1].forEach((pz) => {
       const pillar = new THREE.Mesh(
         trackGeo(new THREE.BoxGeometry(0.3, 3.95, 0.3)),
@@ -3094,7 +3094,7 @@ export function buildCampusScene(
   });
 
   // Open perimeter eave beams supporting the unified roof
-  [-3.0, 3.0].forEach((bx) => {
+  [-4.2, 4.2].forEach((bx) => {
     const longBeam = new THREE.Mesh(
       trackGeo(new THREE.BoxGeometry(0.28, 0.24, 8.6)),
       mats.wallWhite
@@ -3104,19 +3104,19 @@ export function buildCampusScene(
   });
   [-4.1, 4.1].forEach((bz) => {
     const endBeam = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(6.3, 0.24, 0.28)),
+      trackGeo(new THREE.BoxGeometry(8.7, 0.24, 0.28)),
       mats.wallWhite
     );
     endBeam.position.set(0, 4.13, bz);
     canteenGroup.add(endBeam);
   });
 
-  // Low waist-high open serving counter along +X side (keeps sightlines open above)
+  // Low waist-high open serving counter along +X side (keeps sightlines open above, world x = 45.15)
   const ctServingCounter = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(0.85, 0.85, 7.2)),
     mats.wallWhite
   );
-  ctServingCounter.position.set(2.15, 0.78, 0);
+  ctServingCounter.position.set(3.35, 0.78, 0);
   ctServingCounter.castShadow = true;
   ctServingCounter.receiveShadow = true;
   canteenGroup.add(ctServingCounter);
@@ -3125,21 +3125,23 @@ export function buildCampusScene(
     trackGeo(new THREE.BoxGeometry(1.0, 0.1, 7.35)),
     mats.trimPeach
   );
-  ctCounterTop.position.set(2.15, 1.24, 0);
+  ctCounterTop.position.set(3.35, 1.24, 0);
   canteenGroup.add(ctCounterTop);
 
   // Warm interior hanging lamps for night dining illumination
-  [-2.2, 2.2].forEach((lz) => {
-    const bulb = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(0.22, 8, 8)),
-      mats.lampBulbMat
-    );
-    bulb.position.set(0, 3.55, lz);
-    canteenGroup.add(bulb);
+  [-1.6, 1.4].forEach((lx) => {
+    [-2.2, 2.2].forEach((lz) => {
+      const bulb = new THREE.Mesh(
+        trackGeo(new THREE.SphereGeometry(0.22, 8, 8)),
+        mats.lampBulbMat
+      );
+      bulb.position.set(lx, 3.55, lz);
+      canteenGroup.add(bulb);
+    });
   });
 
-  // Two rows of Cute Low-Poly Dining Tables clearly visible inside the open hall
-  [-1.55, 0.35].forEach((tx) => {
+  // Three rows of Cute Low-Poly Dining Tables clearly visible inside the widened open hall
+  [-2.5, -0.45, 1.55].forEach((tx) => {
     [-2.8, 0, 2.8].forEach((tz) => {
       const table = new THREE.Mesh(
         trackGeo(new THREE.BoxGeometry(1.25, 0.14, 1.9)),
@@ -3157,15 +3159,55 @@ export function buildCampusScene(
     });
   });
 
+  // Transparent framed wire-mesh enclosure around Canteen (matching sideAwningGroup wire mesh)
+  const ctMeshBottomY = 0.355;
+  const ctMeshTopY = 4.01;
+  const ctFullMeshH = ctMeshTopY - ctMeshBottomY; // 3.655
+  const ctFullMeshY = (ctMeshBottomY + ctMeshTopY) / 2; // 2.1825
+
+  // South (-X, x = -4.2, facing Walkway 3 & courtyard): outer two bays full wire mesh; middle bay open entrance under Walkway 3 + upper mesh transom
+  [-2.75, 2.75].forEach((pz) => {
+    const southPanel = createFramedWirePanel(2.4, ctFullMeshH, 1);
+    southPanel.rotation.y = Math.PI / 2;
+    southPanel.position.set(-4.2, ctFullMeshY, pz);
+    canteenGroup.add(southPanel);
+  });
+  const southTransom = createFramedWirePanel(2.4, 1.13, 1);
+  southTransom.rotation.y = Math.PI / 2;
+  southTransom.position.set(-4.2, 3.445, 0);
+  canteenGroup.add(southTransom);
+
+  // North (+X, x = +4.2, bordering sideAwningGroup) left completely open without interior mesh so Canteen & side-awning hall form one continuous space
+
+  // West (-Z, z = -4.1, toward breezeway & Luang Pu Hall) left open without interior mesh;
+  // East (+Z, z = +4.1, toward Male Restrooms): left/right fixed transparent wire-mesh panels + center double wire-mesh gate
+  const ez = 4.1;
+  [-2.7, 2.7].forEach((px) => {
+    const endPanel = createFramedWirePanel(2.68, ctFullMeshH, 1);
+    endPanel.position.set(px, ctFullMeshY, ez);
+    canteenGroup.add(endPanel);
+  });
+  [-0.67, 0.67].forEach((gx) => {
+    const gateLeaf = createFramedWirePanel(1.32, ctFullMeshH, 0);
+    gateLeaf.position.set(gx, ctFullMeshY, ez);
+    canteenGroup.add(gateLeaf);
+  });
+  const ctGateLatch = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.16, 0.14, 0.1)),
+    mats.trimBlue
+  );
+  ctGateLatch.position.set(0, 1.25, ez + 0.04);
+  canteenGroup.add(ctGateLatch);
+
   campusGroup.add(canteenGroup);
   tagClickable(canteenGroup, 'canteen', clickables);
 
-  // หลังคาผืนเดียวกันเชื่อมโรงอาหารและอาคารหลวงปู่ (Unified continuous roof spanning z: -38.2 .. -12.6, center z = -25.4)
+  // หลังคาผืนเดียวกันเชื่อมโรงอาหารและอาคารหลวงปู่ (Unified continuous roof spanning x: 37.6 .. 45.9 + eaves, z: -38.2 .. -12.6)
   const canteenLuangPuRoofGroup = new THREE.Group();
-  canteenLuangPuRoofGroup.position.set(43.0, 0, -25.4);
+  canteenLuangPuRoofGroup.position.set(41.75, 0, -25.4);
 
   const unifiedFascia = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(6.9, 0.22, 25.9)),
+    trackGeo(new THREE.BoxGeometry(9.2, 0.22, 25.9)),
     mats.wallWhite
   );
   unifiedFascia.position.y = 4.18;
@@ -3173,13 +3215,13 @@ export function buildCampusScene(
   unifiedFascia.receiveShadow = true;
   canteenLuangPuRoofGroup.add(unifiedFascia);
 
-  const unifiedRoof = createHipRoof(6.6, 25.6, 2.2, 0.65, mats.roofOrange);
+  const unifiedRoof = createHipRoof(8.9, 25.6, 2.5, 0.65, mats.roofOrange);
   unifiedRoof.position.y = 4.25;
   canteenLuangPuRoofGroup.add(unifiedRoof);
 
   // Concrete breezeway floor linking Luang Pu Hall base (z=-23.5) and Canteen slab (z=-22.4) under the unified roof
   const breezewaySlab = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(6.4, 0.25, 1.3)),
+    trackGeo(new THREE.BoxGeometry(8.8, 0.25, 1.3)),
     mats.concrete
   );
   breezewaySlab.position.set(0, 0.125, 2.45);
@@ -3478,12 +3520,14 @@ export function buildCampusScene(
   motoGroup.add(motoPad);
 
   [-2.1, 2.1].forEach((mx) => {
+    const postH = mx > 0 ? 2.7 : 2.4;
+    const postY = 0.2 + postH / 2;
     [-3.4, 0, 3.4].forEach((mz) => {
       const post = new THREE.Mesh(
-        trackGeo(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 6)),
+        trackGeo(new THREE.CylinderGeometry(0.08, 0.08, postH, 6)),
         mats.darkSteel
       );
-      post.position.set(mx, 1.4, mz);
+      post.position.set(mx, postY, mz);
       post.castShadow = true;
       motoGroup.add(post);
     });
@@ -3497,6 +3541,44 @@ export function buildCampusScene(
   motoRoof.rotation.z = 0.08;
   motoRoof.castShadow = true;
   motoGroup.add(motoRoof);
+
+  // Transparent wire-mesh panels enclosing the lower half (y = 0.20 .. 1.45), leaving the upper half open & airy
+  const motoMeshHeight = 1.25;
+  const motoMeshY = 0.2 + motoMeshHeight / 2; // 0.825
+
+  // Back (+X) lower-half transparent wire mesh
+  [-1.7, 1.7].forEach((mz) => {
+    const backMesh = createFramedWirePanel(3.3, motoMeshHeight, 1);
+    backMesh.rotation.y = Math.PI / 2;
+    backMesh.position.set(2.1, motoMeshY, mz);
+    motoGroup.add(backMesh);
+  });
+
+  // South (-Z) & North (+Z) ends lower-half transparent wire mesh
+  [-3.4, 3.4].forEach((mz) => {
+    const endMesh = createFramedWirePanel(4.1, motoMeshHeight, 1);
+    endMesh.position.set(0, motoMeshY, mz);
+    motoGroup.add(endMesh);
+  });
+
+  // Front (-X, facing campus road): north bay (+Z) lower-half wire mesh; south bay (-Z) half-height double wire-mesh gate
+  const frontLowerMesh = createFramedWirePanel(3.3, motoMeshHeight, 1);
+  frontLowerMesh.rotation.y = Math.PI / 2;
+  frontLowerMesh.position.set(-2.1, motoMeshY, 1.7);
+  motoGroup.add(frontLowerMesh);
+
+  [-2.53, -0.87].forEach((gz) => {
+    const gateLeaf = createFramedWirePanel(1.62, motoMeshHeight, 0);
+    gateLeaf.rotation.y = Math.PI / 2;
+    gateLeaf.position.set(-2.1, motoMeshY, gz);
+    motoGroup.add(gateLeaf);
+  });
+  const motoGateLatch = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(0.1, 0.14, 0.18)),
+    mats.trimBlue
+  );
+  motoGateLatch.position.set(-2.14, 0.95, -1.7);
+  motoGroup.add(motoGateLatch);
 
   const motoBulb = new THREE.Mesh(
     trackGeo(new THREE.SphereGeometry(0.18, 8, 8)),
@@ -4271,7 +4353,7 @@ export function buildCampusScene(
     [-6, -15, false],
     // Basketball & Canteen zone
     [12.5, -18.5, true],
-    [36.2, -13.0, true],
+    [35.5, -13.0, true],
     // Car parking, Workshop & Beach Volleyball night lamps
     [24.5, -35.6, true],
     [6.2, -35.6, false],
