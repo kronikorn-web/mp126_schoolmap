@@ -406,7 +406,7 @@ export class SchoolMapEngine {
       const by = base[i * 3 + 1];
       const pinFactor = bx / 3.2; // 0 at pole, 1 at trailing edge
       const wave =
-        Math.sin(bx * 2.4 - elapsed * 4.5 + by * 0.8) * 0.22 * pinFactor;
+        Math.sin(bx * 2.4 - elapsed * 4.95 + by * 0.8) * 0.22 * pinFactor;
       pos.setZ(i, wave);
     }
     pos.needsUpdate = true;
@@ -420,7 +420,7 @@ export class SchoolMapEngine {
         const by = sBase[i * 3 + 1];
         const pinFactor = bx / sf.width;
         const wave =
-          Math.sin(bx * 3.4 - elapsed * 4.6 + by * 1.1 + sf.phase) * 0.11 * pinFactor;
+          Math.sin(bx * 3.4 - elapsed * 5.06 + by * 1.1 + sf.phase) * 0.11 * pinFactor;
         sPos.setZ(i, wave);
       }
       sPos.needsUpdate = true;

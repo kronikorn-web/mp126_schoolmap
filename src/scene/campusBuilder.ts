@@ -4239,7 +4239,6 @@ export function buildCampusScene(
     [44, 25.2, 1.25, false],
     // Outside road trees
     [-36, 43.5, 1.35, false],
-    [0, 43.5, 1.3, false],
     [38, 43.5, 1.35, false],
     // Left perimeter trees
     [-46.5, 14, 1.3, false],
@@ -4343,7 +4342,7 @@ export function buildCampusScene(
   const lampPositions: [number, number, boolean][] = [
     // Main road & Gate lamps (with PointLight for warm pools)
     [-25, 31.2, false],
-    [-4, 31.2, true],
+    [-10, 31.2, true],
     [19.4, 31.2, false],
     [35, 31.2, false],
     // Grass border outside running track / plaza edge
