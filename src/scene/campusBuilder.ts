@@ -2845,20 +2845,21 @@ export function buildCampusScene(
     wGroup.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2);
     wGroup.rotation.y = angle;
 
-    const roof = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(width, 0.16, len)),
-      mats.roofOrange
-    );
-    roof.position.y = 2.75;
-    roof.castShadow = true;
-    wGroup.add(roof);
-
-    const ridge = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(width + 0.18, 0.08, len)),
+    const soffit = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(width, 0.1, len)),
       mats.wallWhite
     );
-    ridge.position.y = 2.86;
-    wGroup.add(ridge);
+    soffit.position.y = 2.7;
+    wGroup.add(soffit);
+
+    const roof = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(width + 0.18, 0.14, len)),
+      mats.roofOrange
+    );
+    roof.position.y = 2.81;
+    roof.castShadow = true;
+    roof.receiveShadow = true;
+    wGroup.add(roof);
 
     const posts = Math.max(1, Math.floor(len / 4.2));
     for (let i = 0; i <= posts; i++) {
@@ -3201,17 +3202,10 @@ export function buildCampusScene(
   sideAwningFloor.receiveShadow = true;
   sideAwningGroup.add(sideAwningFloor);
 
-  // Sloped white/light-silver awning canopy roof from building side (x=-3.37, y=3.55) down to perimeter fence (x=+3.37, y=3.05)
-  const sideAwningRoofMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: 0xf8fafc,
-      roughness: 0.4,
-      metalness: 0.14,
-    })
-  );
+  // Sloped awning canopy roof matching school building orange roof color (from x=-3.37, y=3.55 down to perimeter fence x=+3.37, y=3.05)
   const sideAwningRoof = new THREE.Mesh(
     trackGeo(new THREE.BoxGeometry(6.76, 0.1, 25.8)),
-    sideAwningRoofMat
+    mats.roofOrange
   );
   sideAwningRoof.position.set(0, 3.3, 0);
   sideAwningRoof.rotation.z = -Math.atan2(0.5, 6.76);
