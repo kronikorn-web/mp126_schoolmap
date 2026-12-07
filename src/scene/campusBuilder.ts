@@ -4180,15 +4180,12 @@ export function buildCampusScene(
     });
   });
 
-  // Low knee-wall / safety curb along back edge (-Z)
-  const wsKneeWall = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(9.0, 0.72, 0.28)),
-    mats.wallCream
-  );
-  wsKneeWall.position.set(0, 0.66, -2.9);
-  wsKneeWall.castShadow = true;
-  wsKneeWall.receiveShadow = true;
-  workshopGroup.add(wsKneeWall);
+  // Half-solid lower walls (y = 0.30..1.85) + concrete sill + upper wire-mesh grille (y = 1.88..3.45) on all 4 sides
+  const wsHalfSolidH = 1.55;
+  const wsHalfSolidY = 0.3 + wsHalfSolidH / 2; // 1.075
+  const wsSillY = 1.85;
+  const wsUpperMeshH = 1.57;
+  const wsUpperMeshY = 1.88 + wsUpperMeshH / 2; // 2.665
 
   // Steel roof perimeter beams & cross trusses
   [-2.9, 2.9].forEach((wz) => {
@@ -4210,38 +4207,182 @@ export function buildCampusScene(
     workshopGroup.add(crossBeam);
   });
 
-  // Left (-X) & Right (+X) full-height perimeter wire-mesh enclosure panels (shared transparent wire mesh)
+  // Left (-X) & Right (+X) walls: half solid + half wire mesh
   [-4.45, 4.45].forEach((sx) => {
-    const sidePanel = createFramedWirePanel(5.52, 3.15, 2);
-    sidePanel.rotation.y = Math.PI / 2;
-    sidePanel.position.set(sx, 1.875, 0);
-    workshopGroup.add(sidePanel);
+    const sideLower = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.24, wsHalfSolidH, 5.56)),
+      mats.wallCream
+    );
+    sideLower.position.set(sx, wsHalfSolidY, 0);
+    sideLower.castShadow = true;
+    sideLower.receiveShadow = true;
+    workshopGroup.add(sideLower);
+
+    const sideSill = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.28, 0.06, 5.56)),
+      mats.concrete
+    );
+    sideSill.position.set(sx, wsSillY, 0);
+    workshopGroup.add(sideSill);
+
+    const sideUpper = createFramedWirePanel(5.52, wsUpperMeshH, 2);
+    sideUpper.rotation.y = Math.PI / 2;
+    sideUpper.position.set(sx, wsUpperMeshY, 0);
+    workshopGroup.add(sideUpper);
   });
 
-  // Back (-Z) wire-mesh enclosure panels above knee-wall (y = 1.02 .. 3.45)
+  // Back (-Z) walls: two bays of half solid + half wire mesh
   [-2.225, 2.225].forEach((bx) => {
-    const backPanel = createFramedWirePanel(4.2, 2.43, 1);
-    backPanel.position.set(bx, 2.235, -2.9);
-    workshopGroup.add(backPanel);
+    const backLower = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(4.22, wsHalfSolidH, 0.24)),
+      mats.wallCream
+    );
+    backLower.position.set(bx, wsHalfSolidY, -2.9);
+    backLower.castShadow = true;
+    backLower.receiveShadow = true;
+    workshopGroup.add(backLower);
+
+    const backSill = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(4.22, 0.06, 0.28)),
+      mats.concrete
+    );
+    backSill.position.set(bx, wsSillY, -2.9);
+    workshopGroup.add(backSill);
+
+    const backUpper = createFramedWirePanel(4.2, wsUpperMeshH, 1);
+    backUpper.position.set(bx, wsUpperMeshY, -2.9);
+    workshopGroup.add(backUpper);
   });
 
-  // Front (+Z) wire-mesh enclosure: left fixed panel + right double-leaf wire-mesh gate
-  const frontLeftPanel = createFramedWirePanel(4.2, 3.15, 1);
-  frontLeftPanel.position.set(-2.225, 1.875, 2.9);
-  workshopGroup.add(frontLeftPanel);
-
-  // Double-leaf security wire-mesh gate enclosing the right front bay
-  [1.175, 3.275].forEach((gx) => {
-    const gateLeaf = createFramedWirePanel(2.06, 3.15, 0);
-    gateLeaf.position.set(gx, 1.875, 2.9);
-    workshopGroup.add(gateLeaf);
-  });
-  const gateLatch = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(0.18, 0.14, 0.1)),
-    mats.trimBlue
+  // Front (+Z) left bay: half solid + half wire mesh
+  const frontLeftLower = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(4.22, wsHalfSolidH, 0.24)),
+    mats.wallCream
   );
-  gateLatch.position.set(2.225, 1.25, 2.94);
-  workshopGroup.add(gateLatch);
+  frontLeftLower.position.set(-2.225, wsHalfSolidY, 2.9);
+  frontLeftLower.castShadow = true;
+  frontLeftLower.receiveShadow = true;
+  workshopGroup.add(frontLeftLower);
+
+  const frontLeftSill = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(4.22, 0.06, 0.28)),
+    mats.concrete
+  );
+  frontLeftSill.position.set(-2.225, wsSillY, 2.9);
+  workshopGroup.add(frontLeftSill);
+
+  const frontLeftUpper = createFramedWirePanel(4.2, wsUpperMeshH, 1);
+  frontLeftUpper.position.set(-2.225, wsUpperMeshY, 2.9);
+  workshopGroup.add(frontLeftUpper);
+
+  // Front (+Z) right bay: flanking half-solid/half-mesh wing walls + wide open double doorway
+  [0.55, 3.9].forEach((wx) => {
+    const wingLower = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.84, wsHalfSolidH, 0.24)),
+      mats.wallCream
+    );
+    wingLower.position.set(wx, wsHalfSolidY, 2.9);
+    wingLower.castShadow = true;
+    wingLower.receiveShadow = true;
+    workshopGroup.add(wingLower);
+
+    const wingSill = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.84, 0.06, 0.28)),
+      mats.concrete
+    );
+    wingSill.position.set(wx, wsSillY, 2.9);
+    workshopGroup.add(wingSill);
+
+    const wingUpper = createFramedWirePanel(0.82, wsUpperMeshH, 0);
+    wingUpper.position.set(wx, wsUpperMeshY, 2.9);
+    workshopGroup.add(wingUpper);
+  });
+
+  // Doorway steel jambs, lintel, and wire-mesh transom
+  [0.99, 3.46].forEach((jx) => {
+    const jamb = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.1, 3.15, 0.26)),
+      mats.darkSteel
+    );
+    jamb.position.set(jx, 1.875, 2.9);
+    jamb.castShadow = true;
+    workshopGroup.add(jamb);
+  });
+
+  const doorLintel = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(2.56, 0.1, 0.24)),
+    mats.darkSteel
+  );
+  doorLintel.position.set(2.225, 2.98, 2.9);
+  doorLintel.castShadow = true;
+  workshopGroup.add(doorLintel);
+
+  const doorTransom = createFramedWirePanel(2.38, 0.42, 1);
+  doorTransom.position.set(2.225, 3.24, 2.9);
+  workshopGroup.add(doorTransom);
+
+  // Open double-leaf front doors (lower half solid panel, upper half wire mesh) swung outward
+  const createWorkshopDoorLeaf = (side: 'left' | 'right') => {
+    const leafPivot = new THREE.Group();
+    const leafW = 1.14;
+    const dir = side === 'left' ? 1 : -1;
+    const cx = dir * (leafW / 2);
+
+    // Lower solid door panel (y = 0.02..1.38)
+    const lowerPanel = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(leafW, 1.36, 0.08)),
+      mats.wallCream
+    );
+    lowerPanel.position.set(cx, 0.7, 0);
+    lowerPanel.castShadow = true;
+    leafPivot.add(lowerPanel);
+
+    // Perimeter steel frame
+    const frameH = 2.6;
+    [0.03, leafW - 0.03].forEach((fx) => {
+      const stile = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(0.06, frameH, 0.09)),
+        mats.darkSteel
+      );
+      stile.position.set(dir * fx, frameH / 2, 0);
+      stile.castShadow = true;
+      leafPivot.add(stile);
+    });
+    [0.03, 1.38, frameH - 0.03].forEach((fy) => {
+      const rail = new THREE.Mesh(
+        trackGeo(new THREE.BoxGeometry(leafW, 0.06, 0.09)),
+        mats.darkSteel
+      );
+      rail.position.set(cx, fy, 0);
+      rail.castShadow = true;
+      leafPivot.add(rail);
+    });
+
+    // Upper wire-mesh grille (y = 1.41..2.57)
+    const upperMesh = createFramedWirePanel(leafW - 0.1, 1.14, 0);
+    upperMesh.position.set(cx, 1.98, 0);
+    leafPivot.add(upperMesh);
+
+    // Door handle near meeting edge
+    const handle = new THREE.Mesh(
+      trackGeo(new THREE.BoxGeometry(0.06, 0.18, 0.14)),
+      mats.trimBlue
+    );
+    handle.position.set(dir * (leafW - 0.14), 1.15, 0);
+    leafPivot.add(handle);
+
+    return leafPivot;
+  };
+
+  const leftDoorLeaf = createWorkshopDoorLeaf('left');
+  leftDoorLeaf.position.set(1.05, 0.3, 3.01);
+  leftDoorLeaf.rotation.y = -Math.PI * 0.58; // Swung wide open outward (+Z, slightly -X)
+  workshopGroup.add(leftDoorLeaf);
+
+  const rightDoorLeaf = createWorkshopDoorLeaf('right');
+  rightDoorLeaf.position.set(3.4, 0.3, 3.01);
+  rightDoorLeaf.rotation.y = Math.PI * 0.58; // Swung wide open outward (+Z, slightly +X)
+  workshopGroup.add(rightDoorLeaf);
 
   // Warm interior hanging workshop lamps clearly visible through the wire-mesh enclosure
   [-2.22, 2.22].forEach((bx) => {
@@ -4317,7 +4458,7 @@ export function buildCampusScene(
     trackGeo(new THREE.BoxGeometry(9.4, 0.16, 1.1)),
     mats.trimBlue
   );
-  wsAwning.position.set(0, 3.3, 3.25);
+  wsAwning.position.set(0, 3.38, 3.25);
   wsAwning.rotation.x = 0.24;
   wsAwning.castShadow = true;
   workshopGroup.add(wsAwning);
