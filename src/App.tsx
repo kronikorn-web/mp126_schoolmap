@@ -258,7 +258,7 @@ export default function App() {
 
       {/* Floating 3D Projected Thai Building Labels */}
       <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-        {CAMPUS_LOCATIONS.map((loc) => {
+        {CAMPUS_LOCATIONS.filter((loc) => !loc.hideLabel).map((loc) => {
           const isSelected = selectedId === loc.id;
           return (
             <button

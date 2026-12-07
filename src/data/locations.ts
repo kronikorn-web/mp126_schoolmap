@@ -10,6 +10,7 @@ export interface CampusLocation {
   description: string;
   highlights: string[];
   accentColor: string;
+  hideLabel?: boolean;
   labelAnchor: [number, number, number];
   cameraPos: [number, number, number];
   cameraTarget: [number, number, number];
@@ -67,6 +68,7 @@ export const CAMPUS_LOCATIONS: CampusLocation[] = [
       'สระน้ำขนาดใหญ่ข้างถนนคอนกรีตฝั่งทิศใต้ของโรงเรียน ทอดตัวยาวไปจนสุดแนวถนนด้านหน้าโรงเรียนและกว้างตั้งแต่ถนนหน้าโรงเรียนถึงเสาแรกของประตู 2 พร้อมขอบสระคอนกรีต ศาลาท่าน้ำไม้ และกอบัว',
     highlights: ['ยาวสุดแนวถนนด้านหน้าโรงเรียน', 'กว้างระยะจากถนนหน้าโรงเรียนถึงเสาแรกประตู 2', 'ขอบสระคอนกรีต ท่าน้ำไม้ และดอกบัว'],
     accentColor: '#0ea5e9',
+    hideLabel: true,
     labelAnchor: [-73.5, 4.2, 7.6],
     cameraPos: [-98, 24, 34],
     cameraTarget: [-73.5, 0.2, 7.6],
@@ -81,6 +83,7 @@ export const CAMPUS_LOCATIONS: CampusLocation[] = [
       'ลานคอนกรีตกว้างสำหรับกิจกรรมหน้าเสาธงและเข้าแถวเคารพธงชาติตอนเช้า ตั้งอยู่หน้าอาคารเรียนหลัก',
     highlights: ['เสาธงไตรรงค์', 'ลานกิจกรรมหน้าเสาธง', 'เส้นสนามกีฬาเอนกประสงค์'],
     accentColor: '#2563eb',
+    hideLabel: true,
     labelAnchor: [14.5, 14.5, 3.5],
     cameraPos: [-3, 13, 21],
     cameraTarget: [14.5, 4.5, 3.5],
@@ -129,6 +132,7 @@ export const CAMPUS_LOCATIONS: CampusLocation[] = [
       'ลานเสาธงกีฬาด้านหลังแนวขอบสนามฟุตบอล ตรงกลางประดับธงชาติไทย ขนาบด้วยธงสีข้างละ 3 สี ได้แก่ ชมพู แดง เขียว ส้ม ฟ้า และม่วง เรียงแนวเดียวกับอัฒจรรย์ข้างละ 3 อัฒจรรย์',
     highlights: ['เสาธง 7 ต้น ตรงกลางธงชาติไทย', 'ธงสี 6 สี: ชมพู แดง เขียว ส้ม ฟ้า ม่วง', 'เรียงแนวเดียวกับอัฒจรรย์ข้างละ 3 อัน'],
     accentColor: '#ec4899',
+    hideLabel: true,
     labelAnchor: [-23.25, 9.8, 24.95],
     cameraPos: [-23.25, 10.5, 8.5],
     cameraTarget: [-23.25, 3.8, 25.0],
@@ -205,6 +209,7 @@ export const CAMPUS_LOCATIONS: CampusLocation[] = [
       'พื้นที่ป่าสีเขียวร่มรื่นด้านหลังอาคารเรียน 2 ชั้นและ 3 ชั้น ล้อมรอบโดมปลูกผัก เต็มไปด้วยต้นไม้ใหญ่หลากระดับ โขดหิน และทางเดินชมธรรมชาติ',
     highlights: ['สวนป่าและไม้ยืนต้นร่มรื่น', 'ทางเดินหินธรรมชาติ', 'แนวกันลมด้านทิศตะวันตก'],
     accentColor: '#15803d',
+    hideLabel: true,
     labelAnchor: [-29.0, 8.2, -43.5],
     cameraPos: [-30.0, 17, -62],
     cameraTarget: [-30.0, 2.2, -43.5],
