@@ -111,6 +111,15 @@ export class SchoolMapEngine {
   // Label DOM elements keyed by location id
   private labelElements = new Map<string, HTMLElement>();
   private labelsVisible = true;
+  private occluders: THREE.Mesh[] = [];
+  private occludedIds = new Set<string>();
+  private occlusionRaycaster = new THREE.Raycaster();
+  private occlusionTargetVec = new THREE.Vector3();
+  private occlusionDirVec = new THREE.Vector3();
+  private lastOcclusionCamPos = new THREE.Vector3(Infinity, Infinity, Infinity);
+  private lastOcclusionTargetPos = new THREE.Vector3(Infinity, Infinity, Infinity);
+  private lastOcclusionCheckTime = 0;
+  private occlusionDirty = true;
 
   // Raycasting
   private raycaster = new THREE.Raycaster();
@@ -216,6 +225,23 @@ export class SchoolMapEngine {
     this.mats = createCampusMaterials(maxAniso);
     this.campus = buildCampusScene(this.scene, this.mats);
 
+    // Collect opaque structural meshes from campus clickables for fast label occlusion checks
+    const seenOccluders = new Set<THREE.Mesh>();
+    const isOpaqueMat = (mat: THREE.Material): boolean => {
+      if (mat.transparent && mat.alphaTest <= 0 && mat.opacity < 0.9) return false;
+      return true;
+    };
+    this.campus.clickables.forEach((root) => {
+      root.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh) || seenOccluders.has(obj)) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        if (mats.some((m) => m && isOpaqueMat(m))) {
+          seenOccluders.add(obj);
+          this.occluders.push(obj);
+        }
+      });
+    });
+
     if (!this.isSoftwareGl) {
       this.renderer.compile(this.scene, this.camera);
     }
@@ -238,6 +264,7 @@ export class SchoolMapEngine {
   public registerLabelElement(id: string, el: HTMLElement | null) {
     if (el) {
       this.labelElements.set(id, el);
+      this.occlusionDirty = true;
     } else {
       this.labelElements.delete(id);
     }
@@ -245,6 +272,9 @@ export class SchoolMapEngine {
 
   public setLabelsVisible(visible: boolean) {
     this.labelsVisible = visible;
+    if (visible) {
+      this.occlusionDirty = true;
+    }
     this.labelElements.forEach((el) => {
       el.style.display = visible ? 'flex' : 'none';
     });
@@ -446,10 +476,58 @@ export class SchoolMapEngine {
     }
   }
 
+  private isLabelOccluded(locId: string, anchor: [number, number, number]): boolean {
+    this.occlusionTargetVec.set(anchor[0], anchor[1], anchor[2]);
+    const dist = this.camera.position.distanceTo(this.occlusionTargetVec);
+    if (dist <= 1.0) return false;
+
+    this.occlusionDirVec
+      .copy(this.occlusionTargetVec)
+      .sub(this.camera.position)
+      .divideScalar(dist);
+
+    this.occlusionRaycaster.set(this.camera.position, this.occlusionDirVec);
+    this.occlusionRaycaster.near = 0.5;
+    this.occlusionRaycaster.far = Math.max(0.6, dist - 0.45);
+
+    const hits = this.occlusionRaycaster.intersectObjects(this.occluders, false);
+    for (let i = 0; i < hits.length; i++) {
+      const hitLocId = hits[i].object.userData.locationId as string | undefined;
+      if (hitLocId === locId) continue;
+      if (
+        (locId === 'luangpu' && hitLocId === 'canteen') ||
+        (locId === 'canteen' && hitLocId === 'luangpu')
+      ) {
+        continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
   private updateLabels() {
     if (!this.labelsVisible) return;
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
+
+    const now = performance.now();
+    const camMoved =
+      this.camera.position.distanceToSquared(this.lastOcclusionCamPos) > 0.02 ||
+      this.controls.target.distanceToSquared(this.lastOcclusionTargetPos) > 0.02;
+    if (camMoved) {
+      this.occlusionDirty = true;
+    }
+    const shouldCheckOcclusion =
+      this.lastOcclusionCamPos.x === Infinity ||
+      (this.occlusionDirty && (!camMoved || now - this.lastOcclusionCheckTime >= 60));
+
+    if (shouldCheckOcclusion) {
+      this.lastOcclusionCamPos.copy(this.camera.position);
+      this.lastOcclusionTargetPos.copy(this.controls.target);
+      this.lastOcclusionCheckTime = now;
+      this.occlusionDirty = false;
+      this.occludedIds.clear();
+    }
 
     for (let i = 0; i < CAMPUS_LOCATIONS.length; i++) {
       const loc = CAMPUS_LOCATIONS[i];
@@ -471,6 +549,16 @@ export class SchoolMapEngine {
 
       // Hide if far off-screen
       if (sx < -80 || sx > w + 80 || sy < -50 || sy > h + 50) {
+        el.style.opacity = '0';
+        el.style.pointerEvents = 'none';
+        continue;
+      }
+
+      if (shouldCheckOcclusion && this.isLabelOccluded(loc.id, loc.labelAnchor)) {
+        this.occludedIds.add(loc.id);
+      }
+
+      if (this.occludedIds.has(loc.id)) {
         el.style.opacity = '0';
         el.style.pointerEvents = 'none';
         continue;
@@ -598,6 +686,8 @@ export class SchoolMapEngine {
 
     this.controls.dispose();
     this.campus.dispose();
+    this.occluders = [];
+    this.occludedIds.clear();
     this.mats.disposables.forEach((d) => d.dispose());
     this.envMap.dispose();
     this.renderer.dispose();
